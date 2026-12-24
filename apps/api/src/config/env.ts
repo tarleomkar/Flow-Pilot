@@ -1,0 +1,23 @@
+import { config as loadEnv } from 'dotenv';
+import { z } from 'zod';
+
+loadEnv();
+
+/**
+ * Runtime environment for the Express API.
+ */
+const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(4000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  CLIENT_ORIGIN: z.string().url().default('http://localhost:3000'),
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Parsed and validated process environment.
+ *
+ * @throws {ZodError} When required variables are missing or invalid.
+ */
+export const env: Env = envSchema.parse(process.env);
