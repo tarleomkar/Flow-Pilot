@@ -1,0 +1,53 @@
+# FlowPilot
+
+Subscription SaaS for scheduled website audits. This first slice wires **Next.js**, **Express**, and **MongoDB Atlas**.
+
+## Prerequisites
+
+- Node.js 20+
+- A free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) M0 cluster
+
+## MongoDB Atlas (no card)
+
+1. Create an account and an **M0** cluster.
+2. Database Access: add a user with a password.
+3. Network Access: allow your current IP, or `0.0.0.0/0` for local development only.
+4. Connect → Drivers → copy the connection string.
+5. Replace `<password>` and set the database name to `flowpilot`.
+
+Example:
+
+```text
+mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/flowpilot?retryWrites=true&w=majority
+```
+
+## Local setup (under 10 minutes)
+
+```bash
+# from the repo root
+npm install
+
+copy apps\api\.env.example apps\api\.env
+copy apps\web\.env.example apps\web\.env.local
+```
+
+Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`.
+
+Start both apps (two terminals):
+
+```bash
+npm run dev:api
+npm run dev:web
+```
+
+- Web: [http://localhost:3000](http://localhost:3000)
+- API health: [http://localhost:4000/health](http://localhost:4000/health)
+
+A healthy stack returns `"mongo": "connected"` from `/health`.
+
+## Project layout
+
+```text
+apps/api   Express + Mongoose
+apps/web   Next.js App Router + Tailwind
+```
