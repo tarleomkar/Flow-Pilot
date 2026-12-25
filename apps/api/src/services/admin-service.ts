@@ -2,6 +2,10 @@ import { RefreshToken } from '../models/refresh-token.js';
 import { User } from '../models/user.js';
 import { AppError } from '../utils/app-error.js';
 import type { PublicUser } from './auth-service.js';
+import {
+  readSubscriptionStatus,
+  readUserPlan,
+} from './plan-limit-service.js';
 
 /**
  * Lists all users for the admin panel.
@@ -16,6 +20,8 @@ export const listUsers = async (): Promise<PublicUser[]> => {
     email: user.email,
     role: user.role,
     isDisabled: user.isDisabled,
+    plan: readUserPlan(user),
+    subscriptionStatus: readSubscriptionStatus(user),
   }));
 };
 
@@ -52,5 +58,7 @@ export const disableUser = async (
     email: user.email,
     role: user.role,
     isDisabled: user.isDisabled,
+    plan: readUserPlan(user),
+    subscriptionStatus: readSubscriptionStatus(user),
   };
 };

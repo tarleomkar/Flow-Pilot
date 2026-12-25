@@ -1,6 +1,6 @@
 # FlowPilot
 
-Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, and **auth**.
+Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, and **mock billing**.
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ copy apps\api\.env.example apps\api\.env
 copy apps\web\.env.example apps\web\.env.local
 ```
 
-Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`. Set `JWT_ACCESS_SECRET` to a random string of at least 32 characters. Optional: `ADMIN_EMAIL` and `ADMIN_PASSWORD` seed an admin account.
+Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`. Set `JWT_ACCESS_SECRET` to a random string of at least 32 characters. Optional: `ADMIN_EMAIL` and `ADMIN_PASSWORD` seed an admin account. `BILLING_WEBHOOK_SECRET` signs mock billing webhooks.
 
 Start both apps (two terminals):
 
@@ -51,6 +51,8 @@ Local admin, if seeded from `.env.example`:
 - Password: `Admin123!`
 
 Forgot-password reset links are printed in the API terminal.
+
+After login, open [http://localhost:3000/billing](http://localhost:3000/billing). Choose Pro or Business, then click **Pay** on the mock checkout page. Use **Simulate failure** to test a failed payment.
 
 ## Lint and tests
 

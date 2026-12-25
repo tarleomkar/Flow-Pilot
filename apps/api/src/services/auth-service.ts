@@ -2,6 +2,12 @@ import { env } from '../config/env.js';
 import { PasswordResetToken } from '../models/password-reset-token.js';
 import { RefreshToken } from '../models/refresh-token.js';
 import { User, type UserDocument, type UserRole } from '../models/user.js';
+import type { PlanId } from '../billing/plans.js';
+import {
+  readSubscriptionStatus,
+  readUserPlan,
+  type SubscriptionStatus,
+} from './plan-limit-service.js';
 import type {
   CredentialsInput,
   ForgotPasswordInput,
@@ -25,6 +31,8 @@ export type PublicUser = {
   email: string;
   role: UserRole;
   isDisabled: boolean;
+  plan: PlanId;
+  subscriptionStatus: SubscriptionStatus;
 };
 
 /**
@@ -41,6 +49,8 @@ const toPublicUser = (user: UserDocument): PublicUser => ({
   email: user.email,
   role: user.role,
   isDisabled: user.isDisabled,
+  plan: readUserPlan(user),
+  subscriptionStatus: readSubscriptionStatus(user),
 });
 
 const issueSession = async (user: UserDocument): Promise<AuthSession> => {

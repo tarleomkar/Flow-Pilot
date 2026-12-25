@@ -12,8 +12,20 @@ export const seedAdminUser = async (): Promise<void> => {
 
   const existing = await User.findOne({ email: env.ADMIN_EMAIL });
   if (existing) {
+    let shouldSave = false;
     if (existing.role !== 'admin') {
       existing.role = 'admin';
+      shouldSave = true;
+    }
+    if (!existing.plan) {
+      existing.plan = 'free';
+      shouldSave = true;
+    }
+    if (!existing.subscriptionStatus) {
+      existing.subscriptionStatus = 'active';
+      shouldSave = true;
+    }
+    if (shouldSave) {
       await existing.save();
     }
     return;

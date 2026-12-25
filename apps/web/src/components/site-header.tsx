@@ -50,6 +50,9 @@ export const SiteHeader = () => {
               <Link href="/dashboard" className="text-zinc-600 hover:text-zinc-950">
                 Dashboard
               </Link>
+              <Link href="/billing" className="text-zinc-600 hover:text-zinc-950">
+                Billing
+              </Link>
               {user.role === 'admin' ? (
                 <Link href="/admin" className="text-zinc-600 hover:text-zinc-950">
                   Admin

@@ -8,6 +8,8 @@ export type PublicUser = {
   email: string;
   role: 'user' | 'admin';
   isDisabled: boolean;
+  plan: 'free' | 'pro' | 'business';
+  subscriptionStatus: 'active' | 'past_due' | 'canceled';
 };
 
 type ApiErrorBody = {

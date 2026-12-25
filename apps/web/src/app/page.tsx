@@ -14,8 +14,8 @@ export default function Home() {
           Website audits on a schedule
         </h1>
         <p className="max-w-xl text-zinc-600">
-          Create an account to start. Plans, live website checks, and AI
-          suggestions come after this auth slice.
+          Create an account, pick a plan, and schedule website audits. Live
+          checks and AI suggestions come in later slices.
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
