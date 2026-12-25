@@ -10,7 +10,7 @@ import {
   toAuditRunView,
   type AuditRunView,
 } from './audit-service.js';
-import { enqueueInitialAudit } from './job-service.js';
+import { enqueueInitialAudit, enqueueManualAudit } from './job-service.js';
 import {
   assertCanAddWebsite,
   assertScheduleAllowed,
@@ -87,16 +87,20 @@ const ensureScheduleFields = async (
  *
  * @param userId - Owner id.
  * @param rawUrl - URL from the client.
+ * @param intervalMinutes - Optional schedule. Defaults to the plan minimum.
  * @returns Saved website with the queued first audit.
  */
 export const createWebsite = async (
   userId: string,
   rawUrl: string,
+  intervalMinutes?: number,
 ): Promise<WebsiteView> => {
   const url = await validateWebsiteUrl(rawUrl);
   await assertCanAddWebsite(userId);
   const { effectivePlanId } = await getUserPlanContext(userId);
-  const scheduleMinutes = getPlan(effectivePlanId).minScheduleMinutes;
+  const scheduleMinutes =
+    intervalMinutes ?? getPlan(effectivePlanId).minScheduleMinutes;
+  await assertScheduleAllowed(userId, scheduleMinutes);
 
   try {
     const website = await Website.create({
@@ -188,6 +192,100 @@ export const updateWebsiteSchedule = async (
 
   website.scheduleMinutes = intervalMinutes;
   website.nextRunAt = getNextRunAt(new Date(), intervalMinutes);
+  await website.save();
+
+  return toWebsiteView(
+    website,
+    await getLatestAudit(website._id.toString()),
+  );
+};
+
+/**
+ * Edits a website URL and/or schedule.
+ *
+ * @param userId - Owner id.
+ * @param websiteId - Website id.
+ * @param input - Fields to change.
+ * @returns Updated website.
+ */
+export const updateWebsite = async (
+  userId: string,
+  websiteId: string,
+  input: { url?: string; intervalMinutes?: number },
+): Promise<WebsiteView> => {
+  if (!isValidObjectId(websiteId)) {
+    throw new AppError('Website not found', 404);
+  }
+
+  const website = await Website.findOne({ _id: websiteId, userId });
+  if (!website) {
+    throw new AppError('Website not found', 404);
+  }
+
+  if (input.intervalMinutes !== undefined) {
+    if (website.status === 'paused') {
+      throw new AppError('Paused websites cannot change schedule', 403);
+    }
+    await assertScheduleAllowed(userId, input.intervalMinutes);
+    website.scheduleMinutes = input.intervalMinutes;
+    website.nextRunAt = getNextRunAt(new Date(), input.intervalMinutes);
+  }
+
+  const previousUrl = website.url;
+  if (input.url !== undefined) {
+    const url = await validateWebsiteUrl(input.url);
+    website.url = url;
+    website.hostname = new URL(url).hostname;
+  }
+
+  try {
+    await website.save();
+  } catch (error) {
+    if (isDuplicateKeyError(error)) {
+      throw new AppError('This website is already added', 409);
+    }
+    throw error;
+  }
+
+  if (website.status === 'active' && website.url !== previousUrl) {
+    await enqueueManualAudit(website);
+    kickAuditWorker();
+  }
+
+  return toWebsiteView(
+    website,
+    await getLatestAudit(website._id.toString()),
+  );
+};
+
+/**
+ * Pauses or resumes a website. Resume checks the plan quota.
+ *
+ * @param userId - Owner id.
+ * @param websiteId - Website id.
+ * @param status - Next website status.
+ * @returns Updated website.
+ */
+export const updateWebsiteStatus = async (
+  userId: string,
+  websiteId: string,
+  status: 'active' | 'paused',
+): Promise<WebsiteView> => {
+  if (!isValidObjectId(websiteId)) {
+    throw new AppError('Website not found', 404);
+  }
+
+  const website = await Website.findOne({ _id: websiteId, userId });
+  if (!website) {
+    throw new AppError('Website not found', 404);
+  }
+
+  if (status === 'active' && website.status === 'paused') {
+    await assertCanAddWebsite(userId);
+    website.nextRunAt = getNextRunAt(new Date(), website.scheduleMinutes);
+  }
+
+  website.status = status;
   await website.save();
 
   return toWebsiteView(

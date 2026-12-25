@@ -38,17 +38,17 @@ export const SiteHeader = () => {
 
   return (
     <header className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-4">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Link href="/" className="text-sm font-semibold tracking-[0.2em] uppercase">
           FlowPilot
         </Link>
-        <nav className="flex items-center gap-3 text-sm">
+        <nav className="flex flex-wrap items-center gap-3 text-sm">
           {isLoading ? (
             <span className="text-zinc-400">Checking session…</span>
           ) : user ? (
             <>
               <Link href="/dashboard" className="text-zinc-600 hover:text-zinc-950">
-                Dashboard
+                Websites
               </Link>
               <Link href="/billing" className="text-zinc-600 hover:text-zinc-950">
                 Billing

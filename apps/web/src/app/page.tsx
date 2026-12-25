@@ -5,7 +5,7 @@ import Link from 'next/link';
  */
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-6 py-16">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-4 py-10 sm:px-6 sm:py-16">
       <div className="space-y-3">
         <p className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-500">
           FlowPilot
@@ -14,8 +14,8 @@ export default function Home() {
           Website audits on a schedule
         </h1>
         <p className="max-w-xl text-zinc-600">
-          Create an account, pick a plan, and audit a live public website.
-          Scheduled jobs and AI suggestions come in later slices.
+          Create an account, pick a plan, and audit a live public website on a
+          schedule.
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">

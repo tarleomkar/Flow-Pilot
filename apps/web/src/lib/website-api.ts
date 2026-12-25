@@ -86,10 +86,13 @@ export const fetchWebsites = async (): Promise<WebsiteView[]> => {
 /**
  * Validates and adds a website, then queues the first audit.
  */
-export const createWebsite = async (url: string): Promise<WebsiteView> => {
+export const createWebsite = async (
+  url: string,
+  intervalMinutes?: number,
+): Promise<WebsiteView> => {
   const data = await apiFetch<{ website: WebsiteView }>('/websites', {
     method: 'POST',
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, intervalMinutes }),
   });
   return data.website;
 };
@@ -127,6 +130,40 @@ export const fetchWebsiteAudits = async (
     `/websites/${websiteId}/audits`,
   );
   return data.audits;
+};
+
+/**
+ * Edits a website URL and/or schedule.
+ */
+export const updateWebsite = async (
+  websiteId: string,
+  input: { url?: string; intervalMinutes?: number },
+): Promise<WebsiteView> => {
+  const data = await apiFetch<{ website: WebsiteView }>(
+    `/websites/${websiteId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+  return data.website;
+};
+
+/**
+ * Pauses or resumes a website.
+ */
+export const updateWebsiteStatus = async (
+  websiteId: string,
+  status: 'active' | 'paused',
+): Promise<WebsiteView> => {
+  const data = await apiFetch<{ website: WebsiteView }>(
+    `/websites/${websiteId}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    },
+  );
+  return data.website;
 };
 
 /**
