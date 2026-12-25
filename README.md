@@ -1,6 +1,6 @@
 # FlowPilot
 
-Subscription SaaS for scheduled website audits. This first slice wires **Next.js**, **Express**, and **MongoDB Atlas**.
+Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, and **auth**.
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ copy apps\api\.env.example apps\api\.env
 copy apps\web\.env.example apps\web\.env.local
 ```
 
-Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`.
+Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`. Set `JWT_ACCESS_SECRET` to a random string of at least 32 characters. Optional: `ADMIN_EMAIL` and `ADMIN_PASSWORD` seed an admin account.
 
 Start both apps (two terminals):
 
@@ -44,6 +44,13 @@ npm run dev:web
 - API health: [http://localhost:4000/health](http://localhost:4000/health)
 
 A healthy stack returns `"mongo": "connected"` from `/health`.
+
+Local admin, if seeded from `.env.example`:
+
+- Email: `admin@flowpilot.local`
+- Password: `Admin123!`
+
+Forgot-password reset links are printed in the API terminal.
 
 ## Project layout
 

@@ -1,6 +1,6 @@
 # Decisions
 
-## Stack for this slice
+## Stack
 
 | Need | Choice | Why |
 | --- | --- | --- |
@@ -10,4 +10,15 @@
 
 FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowpilot` database.
 
-Auth, billing, jobs, audit, and AI are not in this slice. They come after the API can reach Atlas.
+## Auth
+
+- Passwords are hashed with bcrypt (12 rounds).
+- Access tokens are JWTs in an httpOnly cookie (`fp_access`, 15 minutes).
+- Refresh tokens are opaque random values, stored as SHA-256 hashes, and rotated on every `/auth/refresh`.
+- The web client calls `/auth/refresh` once when an API request returns 401, then retries that request. Concurrent 401s share one refresh so a rotated token is not reused.
+- Reuse of a revoked refresh token revokes every active refresh token for that user.
+- Logout revokes the current refresh token and clears cookies.
+- Forgot-password emails are mocked with `console.log` in the API process. Reset tokens are hashed, expire in 1 hour, and are single-use.
+- A bootstrap admin is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+Billing, website audit, background jobs, and AI are not in this slice.

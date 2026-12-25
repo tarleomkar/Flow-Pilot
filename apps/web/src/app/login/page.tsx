@@ -1,0 +1,23 @@
+import Link from 'next/link';
+import { AuthForm } from '@/components/auth-form';
+
+/**
+ * Login page.
+ */
+export default function LoginPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
+      <h1 className="text-3xl font-semibold tracking-tight">Log in</h1>
+      <p className="mt-2 text-zinc-600">Use your FlowPilot email and password.</p>
+      <div className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <AuthForm mode="login" />
+      </div>
+      <p className="mt-4 text-sm text-zinc-500">
+        No account?{' '}
+        <Link href="/signup" className="underline">
+          Sign up
+        </Link>
+      </p>
+    </main>
+  );
+}
