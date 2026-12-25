@@ -4,6 +4,23 @@ import { z } from 'zod';
 loadEnv();
 
 /**
+ * Placeholder values used only by `node --test`.
+ *
+ * GitHub Actions has no `apps/api/.env`, and unit tests must not need Atlas
+ * credentials. Existing values from the real environment are left unchanged.
+ */
+const applyTestEnvDefaults = (): void => {
+  if (!process.env.NODE_TEST_CONTEXT) {
+    return;
+  }
+
+  process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/flowpilot-test';
+  process.env.JWT_ACCESS_SECRET ??= 'test-jwt-access-secret-at-least-32-chars';
+};
+
+applyTestEnvDefaults();
+
+/**
  * Runtime environment for the Express API.
  */
 const envSchema = z.object({

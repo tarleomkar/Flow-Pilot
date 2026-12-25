@@ -52,7 +52,17 @@ Local admin, if seeded from `.env.example`:
 
 Forgot-password reset links are printed in the API terminal.
 
+## Lint and tests
+
+```bash
+npm run lint
+npm run test
+```
+
+GitHub Actions runs the same commands on every push and pull request.
+
 ## Project layout
+
 
 ```text
 apps/api   Express + Mongoose
