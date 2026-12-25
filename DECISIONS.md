@@ -32,4 +32,23 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 - Downgrade keeps the oldest websites up to the new quota and pauses the rest. A Business user with 40 sites moving to Free keeps the oldest site active and pauses 39.
 - Cancel returns the user to Free immediately.
 
-Website audit, background jobs, and AI are not in this slice.
+## Website audit
+
+- A URL must be `http` or `https`. FlowPilot normalizes the host, rejects localhost and private IPs, resolves DNS, then makes a test GET before saving. Unresolvable domains return `Could not resolve this domain`.
+- The crawler sends `FlowPilotBot/1.0`, uses a 10 second timeout, and reads at most 2 MB per response. It fetches the homepage plus up to 5 same-host internal pages and skips paths disallowed by `robots.txt`.
+- Checks: HTTPS, status code, response time, page size, title, meta description, H1/headings, image alt text, a sample of internal links, `robots.txt`, `sitemap.xml`, and schema.org / JSON-LD.
+- PageSpeed Insights is skipped. Core Web Vitals are stored as a mock object with `source: "mock"`.
+- Scoring starts each category at 100 and subtracts for issues. Accessibility is the share of images with alt text. The overall score is the rounded average of HTTPS, availability, performance, SEO, accessibility, crawlability, and structured data.
+- If the homepage is down, blocked, or disallowed by `robots.txt`, the run is stored as `failed` with a reason. The API process stays up.
+- Reports are saved on `AuditRun` documents in MongoDB.
+
+## Background jobs
+
+- Request handlers only validate and enqueue. An in-process scheduler and worker run crawls after the API starts. No Redis is required; jobs live in MongoDB.
+- Each job has a unique `runKey`. Scheduled slots use `sched:{websiteId}:{slot}`. A crash and retry reuse the same run instead of writing a second completed report.
+- A website lock (`auditLockKey` + `auditLockedUntil`) stops two workers from crawling the same site at once. Stale `running` jobs are recovered after the lock expires.
+- Transient failures (timeouts, network errors) retry up to 3 times with backoff of 30s, 2m, then 8m. Permanent failures such as robots.txt blocks fail immediately.
+- Schedule changes call `assertScheduleAllowed`. The worker also clamps a stored interval up to the current plan minimum, so a past-due Pro user falls back to daily.
+- Business jobs use a higher queue priority than Pro, and Pro is higher than Free.
+
+AI suggestions are not in this slice.
