@@ -5,6 +5,7 @@ import { env } from './config/env.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { adminRouter } from './routes/admin-routes.js';
 import { authRouter } from './routes/auth-routes.js';
+import { billingRouter } from './routes/billing-routes.js';
 import { healthRouter } from './routes/health-routes.js';
 
 /**
@@ -19,6 +20,7 @@ export const createApp = (): express.Express => {
       credentials: true,
     }),
   );
+  app.use('/billing/webhook', express.raw({ type: 'application/json' }));
   app.use(express.json());
   app.use(cookieParser());
 
@@ -32,6 +34,7 @@ export const createApp = (): express.Express => {
   app.use('/health', healthRouter);
   app.use('/auth', authRouter);
   app.use('/admin', adminRouter);
+  app.use('/billing', billingRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });

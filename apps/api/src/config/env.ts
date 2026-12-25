@@ -16,6 +16,8 @@ const applyTestEnvDefaults = (): void => {
 
   process.env.MONGODB_URI ??= 'mongodb://127.0.0.1:27017/flowpilot-test';
   process.env.JWT_ACCESS_SECRET ??= 'test-jwt-access-secret-at-least-32-chars';
+  process.env.BILLING_WEBHOOK_SECRET ??=
+    'test-billing-webhook-secret-at-least-32';
 };
 
 applyTestEnvDefaults();
@@ -29,6 +31,10 @@ const envSchema = z.object({
   CLIENT_ORIGIN: z.string().url().default('http://localhost:3000'),
   MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  BILLING_WEBHOOK_SECRET: z
+    .string()
+    .min(32, 'BILLING_WEBHOOK_SECRET must be at least 32 characters')
+    .default('dev-billing-webhook-secret-at-least-32'),
   ADMIN_EMAIL: z.email().optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
 });

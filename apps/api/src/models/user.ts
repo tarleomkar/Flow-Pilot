@@ -1,7 +1,10 @@
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
+import { PLAN_IDS } from '../billing/plans.js';
 
 export const USER_ROLES = ['user', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+export const SUBSCRIPTION_STATUSES = ['active', 'past_due', 'canceled'] as const;
 
 const userSchema = new Schema(
   {
@@ -25,6 +28,18 @@ const userSchema = new Schema(
     isDisabled: {
       type: Boolean,
       default: false,
+      required: true,
+    },
+    plan: {
+      type: String,
+      enum: PLAN_IDS,
+      default: 'free',
+      required: true,
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: SUBSCRIPTION_STATUSES,
+      default: 'active',
       required: true,
     },
   },
