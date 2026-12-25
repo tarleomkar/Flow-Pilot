@@ -1,6 +1,10 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import { env } from './config/env.js';
+import { errorHandler } from './middleware/error-handler.js';
+import { adminRouter } from './routes/admin-routes.js';
+import { authRouter } from './routes/auth-routes.js';
 import { healthRouter } from './routes/health-routes.js';
 
 /**
@@ -12,9 +16,11 @@ export const createApp = (): express.Express => {
   app.use(
     cors({
       origin: env.CLIENT_ORIGIN,
+      credentials: true,
     }),
   );
   app.use(express.json());
+  app.use(cookieParser());
 
   app.get('/', (_req, res) => {
     res.json({
@@ -24,10 +30,14 @@ export const createApp = (): express.Express => {
   });
 
   app.use('/health', healthRouter);
+  app.use('/auth', authRouter);
+  app.use('/admin', adminRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
   });
+
+  app.use(errorHandler);
 
   return app;
 };

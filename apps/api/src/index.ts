@@ -1,12 +1,14 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './db/connect.js';
+import { seedAdminUser } from './seed/admin-seed.js';
 
 /**
  * Boots the HTTP server after MongoDB is connected.
  */
 const startServer = async (): Promise<void> => {
   await connectDatabase();
+  await seedAdminUser();
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
