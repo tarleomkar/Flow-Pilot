@@ -42,4 +42,13 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 - If the homepage is down, blocked, or disallowed by `robots.txt`, the run is stored as `failed` with a reason. The API process stays up.
 - Reports are saved on `AuditRun` documents in MongoDB.
 
-Background jobs and AI are not in this slice.
+## Background jobs
+
+- Request handlers only validate and enqueue. An in-process scheduler and worker run crawls after the API starts. No Redis is required; jobs live in MongoDB.
+- Each job has a unique `runKey`. Scheduled slots use `sched:{websiteId}:{slot}`. A crash and retry reuse the same run instead of writing a second completed report.
+- A website lock (`auditLockKey` + `auditLockedUntil`) stops two workers from crawling the same site at once. Stale `running` jobs are recovered after the lock expires.
+- Transient failures (timeouts, network errors) retry up to 3 times with backoff of 30s, 2m, then 8m. Permanent failures such as robots.txt blocks fail immediately.
+- Schedule changes call `assertScheduleAllowed`. The worker also clamps a stored interval up to the current plan minimum, so a past-due Pro user falls back to daily.
+- Business jobs use a higher queue priority than Pro, and Pro is higher than Free.
+
+AI suggestions are not in this slice.

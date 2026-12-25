@@ -1,6 +1,16 @@
-import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
+import {
+  Schema,
+  model,
+  type HydratedDocument,
+  type InferSchemaType,
+} from 'mongoose';
 
-export const AUDIT_STATUSES = ['running', 'completed', 'failed'] as const;
+export const AUDIT_STATUSES = [
+  'queued',
+  'running',
+  'completed',
+  'failed',
+] as const;
 export type AuditStatus = (typeof AUDIT_STATUSES)[number];
 
 const auditRunSchema = new Schema(
@@ -20,7 +30,22 @@ const auditRunSchema = new Schema(
     status: {
       type: String,
       enum: AUDIT_STATUSES,
-      default: 'running',
+      default: 'queued',
+      required: true,
+    },
+    runKey: {
+      type: String,
+      default: null,
+    },
+    trigger: {
+      type: String,
+      enum: ['initial', 'manual', 'scheduled'],
+      default: 'manual',
+      required: true,
+    },
+    attempts: {
+      type: Number,
+      default: 0,
       required: true,
     },
     failureReason: {
@@ -45,9 +70,14 @@ const auditRunSchema = new Schema(
 );
 
 auditRunSchema.index({ websiteId: 1, createdAt: -1 });
+auditRunSchema.index(
+  { runKey: 1 },
+  { unique: true, partialFilterExpression: { runKey: { $type: 'string' } } },
+);
 
-export type AuditRunDocument = InferSchemaType<typeof auditRunSchema> & {
-  _id: Types.ObjectId;
+export type AuditRunDocument = HydratedDocument<
+  InferSchemaType<typeof auditRunSchema>
+> & {
   createdAt: Date;
 };
 

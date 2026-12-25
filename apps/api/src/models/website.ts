@@ -1,4 +1,9 @@
-import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
+import {
+  Schema,
+  model,
+  type HydratedDocument,
+  type InferSchemaType,
+} from 'mongoose';
 
 export const WEBSITE_STATUSES = ['active', 'paused'] as const;
 export type WebsiteStatus = (typeof WEBSITE_STATUSES)[number];
@@ -27,14 +32,34 @@ const websiteSchema = new Schema(
       default: 'active',
       required: true,
     },
+    scheduleMinutes: {
+      type: Number,
+      default: 24 * 60,
+      required: true,
+    },
+    nextRunAt: {
+      type: Date,
+      default: null,
+    },
+    auditLockedUntil: {
+      type: Date,
+      default: null,
+    },
+    auditLockKey: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true },
 );
 
+websiteSchema.index({ status: 1, nextRunAt: 1 });
+
 websiteSchema.index({ userId: 1, url: 1 }, { unique: true });
 
-export type WebsiteDocument = InferSchemaType<typeof websiteSchema> & {
-  _id: Types.ObjectId;
+export type WebsiteDocument = HydratedDocument<
+  InferSchemaType<typeof websiteSchema>
+> & {
   createdAt: Date;
 };
 

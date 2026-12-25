@@ -1,9 +1,10 @@
 import { isValidObjectId } from 'mongoose';
-import { crawlWebsite, CrawlError } from '../audit/crawler.js';
 import type { AuditReport } from '../audit/types.js';
+import { kickAuditWorker } from '../jobs/runner.js';
 import { AuditRun, type AuditRunDocument } from '../models/audit-run.js';
 import { Website, type WebsiteDocument } from '../models/website.js';
 import { AppError } from '../utils/app-error.js';
+import { enqueueManualAudit } from './job-service.js';
 
 /**
  * Public audit run returned by the API.
@@ -12,6 +13,8 @@ export type AuditRunView = {
   id: string;
   websiteId: string;
   status: AuditRunDocument['status'];
+  trigger: AuditRunDocument['trigger'];
+  attempts: number;
   failureReason: string | null;
   report: AuditReport | null;
   startedAt: string;
@@ -28,6 +31,8 @@ export const toAuditRunView = (run: AuditRunDocument): AuditRunView => ({
   id: run._id.toString(),
   websiteId: run.websiteId.toString(),
   status: run.status,
+  trigger: run.trigger ?? 'manual',
+  attempts: run.attempts ?? 0,
   failureReason: run.failureReason ?? null,
   report: (run.report as AuditReport | null) ?? null,
   startedAt: run.startedAt.toISOString(),
@@ -57,64 +62,19 @@ export const getOwnedWebsite = async (
 };
 
 /**
- * Runs a crawl and stores a completed or failed audit. Never throws to the caller
- * after the run document exists.
- *
- * @param website - Website to audit.
- * @returns Saved audit run.
- */
-export const runWebsiteAudit = async (
-  website: WebsiteDocument,
-): Promise<AuditRunDocument> => {
-  if (website.status === 'paused') {
-    throw new AppError('Paused websites cannot be audited', 403);
-  }
-
-  const run = await AuditRun.create({
-    userId: website.userId,
-    websiteId: website._id,
-    status: 'running',
-    startedAt: new Date(),
-  });
-
-  try {
-    const report = await crawlWebsite(website.url);
-    run.status = 'completed';
-    run.report = report;
-    run.failureReason = null;
-    run.finishedAt = new Date();
-    await run.save();
-    return run;
-  } catch (error) {
-    const reason =
-      error instanceof CrawlError
-        ? error.message
-        : error instanceof Error
-          ? error.message
-          : 'The audit failed';
-
-    run.status = 'failed';
-    run.failureReason = reason;
-    run.report = null;
-    run.finishedAt = new Date();
-    await run.save();
-    return run;
-  }
-};
-
-/**
- * Starts an audit for a website owned by the user.
+ * Enqueues a manual audit. The crawl runs in the background worker.
  *
  * @param userId - Owner id.
  * @param websiteId - Website id.
- * @returns Saved audit run.
+ * @returns Queued or in-flight audit run.
  */
 export const startWebsiteAudit = async (
   userId: string,
   websiteId: string,
 ): Promise<AuditRunView> => {
   const website = await getOwnedWebsite(userId, websiteId);
-  const run = await runWebsiteAudit(website);
+  const run = await enqueueManualAudit(website);
+  kickAuditWorker();
   return toAuditRunView(run);
 };
 

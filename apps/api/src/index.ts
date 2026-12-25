@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './db/connect.js';
+import { startAuditJobs, stopAuditJobs } from './jobs/runner.js';
 import { seedAdminUser } from './seed/admin-seed.js';
 
 /**
@@ -9,6 +10,7 @@ import { seedAdminUser } from './seed/admin-seed.js';
 const startServer = async (): Promise<void> => {
   await connectDatabase();
   await seedAdminUser();
+  startAuditJobs();
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
@@ -17,6 +19,7 @@ const startServer = async (): Promise<void> => {
 
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`Received ${signal}, shutting down`);
+    stopAuditJobs();
     server.close(async () => {
       await disconnectDatabase();
       process.exit(0);

@@ -1,6 +1,9 @@
 import { Router, type Request } from 'express';
 import { requireAuth } from '../middleware/require-auth.js';
-import { createWebsiteSchema } from '../schemas/website-schemas.js';
+import {
+  createWebsiteSchema,
+  updateScheduleSchema,
+} from '../schemas/website-schemas.js';
 import {
   getAuditRun,
   listWebsiteAudits,
@@ -10,6 +13,7 @@ import {
   createWebsite,
   getWebsite,
   listWebsites,
+  updateWebsiteSchedule,
 } from '../services/website-service.js';
 import type { AuthenticatedRequest } from '../types/auth.js';
 
@@ -39,6 +43,20 @@ websiteRouter.post('/', async (req, res, next) => {
     const input = createWebsiteSchema.parse(req.body);
     const website = await createWebsite(getUserId(req), input.url);
     res.status(201).json({ website });
+  } catch (error) {
+    next(error);
+  }
+});
+
+websiteRouter.patch('/:id/schedule', async (req, res, next) => {
+  try {
+    const input = updateScheduleSchema.parse(req.body);
+    const website = await updateWebsiteSchedule(
+      getUserId(req),
+      req.params.id,
+      input.intervalMinutes,
+    );
+    res.json({ website });
   } catch (error) {
     next(error);
   }

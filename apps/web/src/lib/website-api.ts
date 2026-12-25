@@ -52,7 +52,9 @@ export type AuditReport = {
 export type AuditRunView = {
   id: string;
   websiteId: string;
-  status: 'running' | 'completed' | 'failed';
+  status: 'queued' | 'running' | 'completed' | 'failed';
+  trigger: 'initial' | 'manual' | 'scheduled';
+  attempts: number;
   failureReason: string | null;
   report: AuditReport | null;
   startedAt: string;
@@ -67,6 +69,8 @@ export type WebsiteView = {
   url: string;
   hostname: string;
   status: 'active' | 'paused';
+  scheduleMinutes: number;
+  nextRunAt: string | null;
   createdAt: string;
   latestAudit: AuditRunView | null;
 };
@@ -80,7 +84,7 @@ export const fetchWebsites = async (): Promise<WebsiteView[]> => {
 };
 
 /**
- * Validates and adds a website, then runs the first audit.
+ * Validates and adds a website, then queues the first audit.
  */
 export const createWebsite = async (url: string): Promise<WebsiteView> => {
   const data = await apiFetch<{ website: WebsiteView }>('/websites', {
@@ -101,7 +105,7 @@ export const fetchWebsite = async (websiteId: string): Promise<WebsiteView> => {
 };
 
 /**
- * Runs a new audit for a website.
+ * Queues a new audit for a website. The worker runs the crawl.
  */
 export const startWebsiteAudit = async (
   websiteId: string,
@@ -111,6 +115,35 @@ export const startWebsiteAudit = async (
     { method: 'POST' },
   );
   return data.audit;
+};
+
+/**
+ * Lists audit history for a website, newest first.
+ */
+export const fetchWebsiteAudits = async (
+  websiteId: string,
+): Promise<AuditRunView[]> => {
+  const data = await apiFetch<{ audits: AuditRunView[] }>(
+    `/websites/${websiteId}/audits`,
+  );
+  return data.audits;
+};
+
+/**
+ * Updates the website crawl schedule.
+ */
+export const updateWebsiteSchedule = async (
+  websiteId: string,
+  intervalMinutes: number,
+): Promise<WebsiteView> => {
+  const data = await apiFetch<{ website: WebsiteView }>(
+    `/websites/${websiteId}/schedule`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ intervalMinutes }),
+    },
+  );
+  return data.website;
 };
 
 /**

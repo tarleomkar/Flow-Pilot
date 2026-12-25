@@ -4,10 +4,14 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { fetchCurrentUser } from '@/lib/auth-api';
+import { fetchSubscription, type SubscriptionView } from '@/lib/billing-api';
 import {
   fetchWebsite,
+  fetchWebsiteAudits,
   startWebsiteAudit,
+  updateWebsiteSchedule,
   type AuditReport,
+  type AuditRunView,
   type WebsiteView,
 } from '@/lib/website-api';
 
@@ -24,16 +28,30 @@ const categoryLabels: Array<{
   { key: 'structuredData', label: 'Structured data' },
 ];
 
+const scheduleOptions = [
+  { minutes: 15, label: 'Every 15 min' },
+  { minutes: 60, label: 'Hourly' },
+  { minutes: 24 * 60, label: 'Daily' },
+];
+
+const isInFlight = (audit: AuditRunView | null): boolean =>
+  audit?.status === 'queued' || audit?.status === 'running';
+
 /**
- * Website audit report with category scores and issues.
+ * Website audit report with schedule controls and run history.
  */
 export const WebsiteReport = () => {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const [website, setWebsite] = useState<WebsiteView | null>(null);
+  const [history, setHistory] = useState<AuditRunView[]>([]);
+  const [subscription, setSubscription] = useState<SubscriptionView | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,9 +67,15 @@ export const WebsiteReport = () => {
           return;
         }
 
-        const currentWebsite = await fetchWebsite(params.id);
+        const [currentWebsite, audits, currentSubscription] = await Promise.all([
+          fetchWebsite(params.id),
+          fetchWebsiteAudits(params.id),
+          fetchSubscription(),
+        ]);
         if (!cancelled) {
           setWebsite(currentWebsite);
+          setHistory(audits);
+          setSubscription(currentSubscription);
           setIsLoading(false);
         }
       } catch (loadError) {
@@ -73,6 +97,26 @@ export const WebsiteReport = () => {
     };
   }, [params.id, router]);
 
+  useEffect(() => {
+    if (!website || !isInFlight(website.latestAudit)) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      void Promise.all([
+        fetchWebsite(website.id),
+        fetchWebsiteAudits(website.id),
+      ]).then(([currentWebsite, audits]) => {
+        setWebsite(currentWebsite);
+        setHistory(audits);
+      });
+    }, 2000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [website]);
+
   const handleRunAudit = async () => {
     if (!website) {
       return;
@@ -90,6 +134,28 @@ export const WebsiteReport = () => {
       );
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleScheduleChange = async (intervalMinutes: number) => {
+    if (!website) {
+      return;
+    }
+
+    setIsSavingSchedule(true);
+    setError(null);
+
+    try {
+      const next = await updateWebsiteSchedule(website.id, intervalMinutes);
+      setWebsite(next);
+    } catch (scheduleError) {
+      setError(
+        scheduleError instanceof Error
+          ? scheduleError.message
+          : 'Unable to update schedule',
+      );
+    } finally {
+      setIsSavingSchedule(false);
     }
   };
 
@@ -114,6 +180,8 @@ export const WebsiteReport = () => {
 
   const audit = website.latestAudit;
   const report = audit?.report ?? null;
+  const minSchedule = subscription?.minScheduleMinutes ?? 24 * 60;
+  const auditBusy = isRunning || isInFlight(audit);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16">
@@ -126,18 +194,51 @@ export const WebsiteReport = () => {
       <p className="mt-2 text-zinc-600">{website.url}</p>
       <p className="mt-1 text-sm text-zinc-500">Status: {website.status}</p>
       {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
-      <button
-        type="button"
-        disabled={isRunning || website.status === 'paused'}
-        onClick={() => {
-          void handleRunAudit();
-        }}
-        className="mt-6 rounded-full bg-zinc-950 px-4 py-2 text-sm text-white hover:bg-zinc-800 disabled:opacity-50"
-      >
-        {isRunning ? 'Running audit…' : 'Run audit'}
-      </button>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={auditBusy || website.status === 'paused'}
+          onClick={() => {
+            void handleRunAudit();
+          }}
+          className="rounded-full bg-zinc-950 px-4 py-2 text-sm text-white hover:bg-zinc-800 disabled:opacity-50"
+        >
+          {auditBusy ? 'Audit running…' : 'Run audit'}
+        </button>
+        <label className="text-sm text-zinc-600">
+          Schedule
+          <select
+            className="ml-2 rounded-full border border-zinc-300 px-3 py-2"
+            value={website.scheduleMinutes}
+            disabled={isSavingSchedule || website.status === 'paused'}
+            onChange={(event) => {
+              void handleScheduleChange(Number(event.target.value));
+            }}
+          >
+            {scheduleOptions.map((option) => (
+              <option
+                key={option.minutes}
+                value={option.minutes}
+                disabled={option.minutes < minSchedule}
+              >
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {website.nextRunAt ? (
+        <p className="mt-2 text-xs text-zinc-500">
+          Next scheduled run: {new Date(website.nextRunAt).toLocaleString()}
+        </p>
+      ) : null}
       {!audit ? (
         <p className="mt-8 text-sm text-zinc-500">No audit has been run yet.</p>
+      ) : null}
+      {isInFlight(audit) ? (
+        <p className="mt-8 text-sm text-zinc-500">
+          The background worker is running this audit.
+        </p>
       ) : null}
       {audit?.status === 'failed' ? (
         <section className="mt-8 rounded-2xl border border-red-200 bg-white p-6">
@@ -211,6 +312,27 @@ export const WebsiteReport = () => {
           </section>
         </div>
       ) : null}
+      <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-semibold">Run history</h2>
+        {history.length === 0 ? (
+          <p className="mt-3 text-sm text-zinc-500">No runs recorded yet.</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {history.map((run) => (
+              <li key={run.id} className="text-sm text-zinc-700">
+                <p className="font-medium">
+                  {run.status} · {run.trigger} · attempt {run.attempts}
+                </p>
+                <p className="text-xs text-zinc-500">
+                  {new Date(run.startedAt).toLocaleString()}
+                  {run.report ? ` · score ${run.report.overallScore}` : ''}
+                  {run.failureReason ? ` · ${run.failureReason}` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 };

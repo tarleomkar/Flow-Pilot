@@ -19,7 +19,7 @@ const scoreLabel = (website: WebsiteView): string => {
   if (audit.status === 'failed') {
     return audit.failureReason ?? 'Audit failed';
   }
-  if (audit.status === 'running') {
+  if (audit.status === 'queued' || audit.status === 'running') {
     return 'Audit running';
   }
   return `Score ${audit.report?.overallScore ?? '—'}`;
@@ -159,7 +159,7 @@ export default function DashboardPage() {
             disabled={isSaving}
             className="rounded-full bg-zinc-950 px-4 py-2 text-sm text-white hover:bg-zinc-800 disabled:opacity-50"
           >
-            {isSaving ? 'Checking and auditing…' : 'Add website'}
+            {isSaving ? 'Checking URL…' : 'Add website'}
           </button>
         </form>
         {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
@@ -184,6 +184,9 @@ export default function DashboardPage() {
                     <p className="mt-1 text-sm text-zinc-600">
                       {website.status === 'paused' ? 'Paused · ' : ''}
                       {scoreLabel(website)}
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Schedule: every {website.scheduleMinutes} min
                     </p>
                   </div>
                   <Link

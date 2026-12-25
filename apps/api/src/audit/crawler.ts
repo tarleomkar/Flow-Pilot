@@ -12,12 +12,16 @@ import type { AuditReport, FetchedResource, ResourceFetcher } from './types.js';
  * Crawl failure that should mark the audit run as failed.
  */
 export class CrawlError extends Error {
+  public readonly transient: boolean;
+
   /**
    * @param message - Reason stored on the failed run.
+   * @param transient - Whether the worker should retry with backoff.
    */
-  public constructor(message: string) {
+  public constructor(message: string, transient = false) {
     super(message);
     this.name = 'CrawlError';
+    this.transient = transient;
   }
 }
 
@@ -27,7 +31,7 @@ const isHtml = (resource: FetchedResource): boolean =>
 
 const assertHomepageReachable = (homepage: FetchedResource): void => {
   if (homepage.networkError || homepage.status === 0) {
-    throw new CrawlError('The site is down or did not respond');
+    throw new CrawlError('The site is down or did not respond', true);
   }
 
   if (homepage.status === 401 || homepage.status === 403) {
