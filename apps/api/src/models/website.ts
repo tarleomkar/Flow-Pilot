@@ -16,6 +16,11 @@ const websiteSchema = new Schema(
       required: true,
       trim: true,
     },
+    hostname: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     status: {
       type: String,
       enum: WEBSITE_STATUSES,

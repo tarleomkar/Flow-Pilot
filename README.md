@@ -1,6 +1,6 @@
 # FlowPilot
 
-Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, and **mock billing**.
+Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **mock billing**, and **website audits**.
 
 ## Prerequisites
 
@@ -53,6 +53,13 @@ Local admin, if seeded from `.env.example`:
 Forgot-password reset links are printed in the API terminal.
 
 After login, open [http://localhost:3000/billing](http://localhost:3000/billing). Choose Pro or Business, then click **Pay** on the mock checkout page. Use **Simulate failure** to test a failed payment.
+
+Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) and add a real public URL. FlowPilot checks the format, resolves DNS, and makes a test request before saving. Made-up domains are rejected. Two live sites used during development:
+
+- [https://example.com](https://example.com)
+- [https://www.wikipedia.org](https://www.wikipedia.org)
+
+The crawler fetches the homepage plus up to 5 internal pages, respects `robots.txt`, and stores a JSON report with category scores, an overall score, and issues.
 
 ## Lint and tests
 
