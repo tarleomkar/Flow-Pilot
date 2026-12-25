@@ -122,14 +122,14 @@ export default function BillingPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-6 py-16">
+      <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
         <p className="text-zinc-500">Loading plans…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-16">
+    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Billing</h1>
       <p className="mt-2 text-zinc-600">
         Mock checkout for the assessment. No real payment is taken.

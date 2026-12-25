@@ -1,6 +1,6 @@
 # FlowPilot
 
-Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **mock billing**, **website audits**, and **background jobs**.
+Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **mock billing**, **website audits**, **background jobs**, and the **dashboard**.
 
 ## Prerequisites
 
@@ -62,6 +62,8 @@ Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) and add 
 The crawler fetches the homepage plus up to 5 internal pages, respects `robots.txt`, and stores a JSON report with category scores, an overall score, and issues.
 
 Audits run in a background worker. Open a website report to set Daily, Hourly, or Every 15 min, matching the plan limit. Free cannot choose Hourly. Each run is stored in history. Transient timeouts retry with backoff.
+
+On [http://localhost:3000/dashboard](http://localhost:3000/dashboard) you can add, edit, pause, and resume websites.
 
 ## Lint and tests
 

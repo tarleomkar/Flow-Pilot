@@ -101,14 +101,14 @@ const CheckoutContent = () => {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-md px-6 py-16">
+      <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-16">
         <p className="text-zinc-500">Loading checkout…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 py-12">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-10 sm:px-6 sm:py-12">
       <h1 className="text-center text-3xl font-semibold tracking-tight">
         FlowPilot
       </h1>
@@ -216,7 +216,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-md px-6 py-16">
+        <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-16">
           <p className="text-zinc-500">Loading checkout…</p>
         </main>
       }

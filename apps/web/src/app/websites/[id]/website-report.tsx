@@ -161,7 +161,7 @@ export const WebsiteReport = () => {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-16">
+      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
         <p className="text-zinc-500">Loading report…</p>
       </main>
     );
@@ -169,7 +169,7 @@ export const WebsiteReport = () => {
 
   if (!website) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-16">
+      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
         <p className="text-sm text-red-700">{error ?? 'Website not found'}</p>
         <Link href="/dashboard" className="mt-4 inline-block text-sm underline">
           Back to dashboard
@@ -184,7 +184,7 @@ export const WebsiteReport = () => {
   const auditBusy = isRunning || isInFlight(audit);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
+    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
       <Link href="/dashboard" className="text-sm underline">
         Back to dashboard
       </Link>

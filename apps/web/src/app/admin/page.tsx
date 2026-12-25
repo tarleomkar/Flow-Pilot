@@ -79,14 +79,14 @@ export default function AdminPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-6 py-16">
+      <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
         <p className="text-zinc-500">Loading users…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-16">
+    <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Admin</h1>
       <p className="mt-2 text-zinc-600">List accounts and disable access.</p>
       {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}

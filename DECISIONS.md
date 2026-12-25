@@ -51,4 +51,7 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 - Schedule changes call `assertScheduleAllowed`. The worker also clamps a stored interval up to the current plan minimum, so a past-due Pro user falls back to daily.
 - Business jobs use a higher queue priority than Pro, and Pro is higher than Free.
 
-AI suggestions are not in this slice.
+## Dashboard
+
+- The websites list supports add, edit, pause, and resume. Create and pause/resume update the UI immediately and roll back if the API rejects the change.
+- Loading, empty, and error states are shown on the websites, billing, report, and admin screens. Layouts use stacked controls and horizontal table scroll down to mobile width.

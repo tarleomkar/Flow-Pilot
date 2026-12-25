@@ -8,25 +8,51 @@ import { fetchSubscription, type SubscriptionView } from '@/lib/billing-api';
 import {
   createWebsite,
   fetchWebsites,
+  updateWebsite,
+  updateWebsiteStatus,
   type WebsiteView,
 } from '@/lib/website-api';
 
-const scoreLabel = (website: WebsiteView): string => {
+const scheduleOptions = [
+  { minutes: 15, label: 'Every 15 min' },
+  { minutes: 60, label: 'Hourly' },
+  { minutes: 24 * 60, label: 'Daily' },
+];
+
+const scheduleLabel = (minutes: number): string => {
+  if (minutes === 15) {
+    return 'Every 15 min';
+  }
+  if (minutes === 60) {
+    return 'Hourly';
+  }
+  return 'Daily';
+};
+
+const scoreValue = (website: WebsiteView): string => {
+  const score = website.latestAudit?.report?.overallScore;
+  return score === undefined ? '—' : String(score);
+};
+
+const statusLabel = (website: WebsiteView): string => {
+  if (website.status === 'paused') {
+    return 'Paused';
+  }
   const audit = website.latestAudit;
   if (!audit) {
     return 'No audit yet';
   }
-  if (audit.status === 'failed') {
-    return audit.failureReason ?? 'Audit failed';
-  }
   if (audit.status === 'queued' || audit.status === 'running') {
-    return 'Audit running';
+    return 'Running';
   }
-  return `Score ${audit.report?.overallScore ?? '—'}`;
+  if (audit.status === 'failed') {
+    return `Failed: ${audit.failureReason ?? 'unknown'}`;
+  }
+  return 'Completed';
 };
 
 /**
- * Signed-in landing page with website input and latest audit scores.
+ * Websites list with add, edit, pause, and optimistic updates.
  */
 export default function DashboardPage() {
   const router = useRouter();
@@ -36,9 +62,14 @@ export default function DashboardPage() {
   );
   const [websites, setWebsites] = useState<WebsiteView[]>([]);
   const [url, setUrl] = useState('');
+  const [scheduleMinutes, setScheduleMinutes] = useState(24 * 60);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editUrl, setEditUrl] = useState('');
+  const [editSchedule, setEditSchedule] = useState(24 * 60);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +94,7 @@ export default function DashboardPage() {
           setUser(current);
           setSubscription(currentSubscription);
           setWebsites(currentWebsites);
+          setScheduleMinutes(currentSubscription.minScheduleMinutes);
           setIsLoading(false);
         }
       } catch (loadError) {
@@ -70,7 +102,7 @@ export default function DashboardPage() {
           setError(
             loadError instanceof Error
               ? loadError.message
-              : 'Unable to load dashboard',
+              : 'Unable to load websites',
           );
           setIsLoading(false);
         }
@@ -84,17 +116,62 @@ export default function DashboardPage() {
     };
   }, [router]);
 
+  useEffect(() => {
+    const hasInFlight = websites.some(
+      (website) =>
+        website.latestAudit?.status === 'queued' ||
+        website.latestAudit?.status === 'running',
+    );
+    if (!hasInFlight) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      void fetchWebsites().then(setWebsites).catch(() => undefined);
+    }, 2000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [websites]);
+
   const handleAddWebsite = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
     setError(null);
 
+    const pending: WebsiteView = {
+      id: `pending-${Date.now()}`,
+      url,
+      hostname: url.replace(/^https?:\/\//, ''),
+      status: 'active',
+      scheduleMinutes,
+      nextRunAt: null,
+      createdAt: new Date().toISOString(),
+      latestAudit: {
+        id: 'pending',
+        websiteId: 'pending',
+        status: 'queued',
+        trigger: 'initial',
+        attempts: 0,
+        failureReason: null,
+        report: null,
+        startedAt: new Date().toISOString(),
+        finishedAt: null,
+      },
+    };
+
+    setWebsites((current) => [...current, pending]);
+    setUrl('');
+
     try {
-      const website = await createWebsite(url);
-      setWebsites((current) => [...current, website]);
-      setUrl('');
-      router.push(`/websites/${website.id}`);
+      const website = await createWebsite(pending.url, scheduleMinutes);
+      setWebsites((current) =>
+        current.map((item) => (item.id === pending.id ? website : item)),
+      );
     } catch (saveError) {
+      setWebsites((current) => current.filter((item) => item.id !== pending.id));
+      setUrl(pending.url);
       setError(
         saveError instanceof Error
           ? saveError.message
@@ -105,112 +182,288 @@ export default function DashboardPage() {
     }
   };
 
+  const startEdit = (website: WebsiteView) => {
+    setEditingId(website.id);
+    setEditUrl(website.url);
+    setEditSchedule(website.scheduleMinutes);
+    setError(null);
+  };
+
+  const handleSaveEdit = async (websiteId: string) => {
+    setPendingId(websiteId);
+    setError(null);
+    const previous = websites;
+
+    setWebsites((current) =>
+      current.map((website) =>
+        website.id === websiteId
+          ? {
+              ...website,
+              url: editUrl,
+              hostname: editUrl.replace(/^https?:\/\//, ''),
+              scheduleMinutes: editSchedule,
+            }
+          : website,
+      ),
+    );
+
+    try {
+      const current = previous.find((item) => item.id === websiteId);
+      const website = await updateWebsite(websiteId, {
+        url: editUrl,
+        intervalMinutes:
+          current?.status === 'paused' ? undefined : editSchedule,
+      });
+      setWebsites((current) =>
+        current.map((item) => (item.id === websiteId ? website : item)),
+      );
+      setEditingId(null);
+    } catch (editError) {
+      setWebsites(previous);
+      setError(
+        editError instanceof Error
+          ? editError.message
+          : 'Unable to update website',
+      );
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const handleTogglePause = async (website: WebsiteView) => {
+    const nextStatus = website.status === 'paused' ? 'active' : 'paused';
+    const previous = websites;
+    setPendingId(website.id);
+    setError(null);
+    setWebsites((current) =>
+      current.map((item) =>
+        item.id === website.id ? { ...item, status: nextStatus } : item,
+      ),
+    );
+
+    try {
+      const updated = await updateWebsiteStatus(website.id, nextStatus);
+      setWebsites((current) =>
+        current.map((item) => (item.id === website.id ? updated : item)),
+      );
+    } catch (toggleError) {
+      setWebsites(previous);
+      setError(
+        toggleError instanceof Error
+          ? toggleError.message
+          : 'Unable to update website status',
+      );
+    } finally {
+      setPendingId(null);
+    }
+  };
+
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-16">
-        <p className="text-zinc-500">Loading dashboard…</p>
+      <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-zinc-500">Loading websites…</p>
       </main>
     );
   }
 
   if (!user) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-16">
+      <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
         <p className="text-sm text-red-700">
-          {error ?? 'Unable to load dashboard'}
+          {error ?? 'Unable to load websites'}
         </p>
       </main>
     );
   }
 
   const websiteLimit = subscription?.websiteLimit ?? 1;
-  const activeCount = websites.filter((website) => website.status === 'active')
-    .length;
+  const activeCount = websites.filter(
+    (website) => website.status === 'active' && !website.id.startsWith('pending-'),
+  ).length;
+  const minSchedule = subscription?.minScheduleMinutes ?? 24 * 60;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
-      <p className="mt-2 text-zinc-600">
-        Signed in as {user.email} ({user.role}). Plan: {user.plan} (
-        {user.subscriptionStatus}).
-      </p>
-      <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold">Add a website</h2>
-        <p className="mt-2 text-sm text-zinc-600">
-          Use a real public URL. FlowPilot checks the domain, then crawls the
-          homepage and up to 5 internal pages.
-        </p>
-        <p className="mt-2 text-sm text-zinc-500">
+    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-3xl font-semibold tracking-tight">Your websites</h1>
+        <p className="text-sm text-zinc-500">
           {websiteLimit === null
-            ? `${activeCount} active websites`
-            : `${activeCount} of ${websiteLimit} websites used`}
+            ? `${activeCount} used · ${subscription?.plan ?? user.plan}`
+            : `${activeCount} of ${websiteLimit} used · ${subscription?.plan ?? user.plan}`}
         </p>
-        <form className="mt-4 flex flex-col gap-3 sm:flex-row" onSubmit={handleAddWebsite}>
-          <input
-            type="text"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://example.com"
-            className="w-full rounded-full border border-zinc-300 px-4 py-2 text-sm"
-            required
-          />
+      </div>
+
+      <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="text-lg font-semibold">Add a website</h2>
+        <form
+          className="mt-4 grid gap-3 sm:grid-cols-[1fr_10rem_auto]"
+          onSubmit={handleAddWebsite}
+        >
+          <label className="text-sm text-zinc-600">
+            URL
+            <input
+              type="text"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              placeholder="https://your-site.com"
+              className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              required
+            />
+          </label>
+          <label className="text-sm text-zinc-600">
+            Schedule
+            <select
+              value={scheduleMinutes}
+              onChange={(event) =>
+                setScheduleMinutes(Number(event.target.value))
+              }
+              className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+            >
+              {scheduleOptions.map((option) => (
+                <option
+                  key={option.minutes}
+                  value={option.minutes}
+                  disabled={option.minutes < minSchedule}
+                >
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="submit"
             disabled={isSaving}
-            className="rounded-full bg-zinc-950 px-4 py-2 text-sm text-white hover:bg-zinc-800 disabled:opacity-50"
+            className="self-end rounded-xl bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-500 disabled:opacity-50"
           >
-            {isSaving ? 'Checking URL…' : 'Add website'}
+            {isSaving ? 'Adding…' : 'Add website'}
           </button>
         </form>
         {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
       </section>
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Your websites</h2>
+
+      <section className="mt-8 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
         {websites.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="px-4 py-8 text-sm text-zinc-500 sm:px-6">
             No websites yet. Add a live public site to run the first audit.
           </p>
         ) : (
-          <ul className="mt-4 space-y-3">
-            {websites.map((website) => (
-              <li
-                key={website.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-medium">{website.hostname}</p>
-                    <p className="text-sm text-zinc-500">{website.url}</p>
-                    <p className="mt-1 text-sm text-zinc-600">
-                      {website.status === 'paused' ? 'Paused · ' : ''}
-                      {scoreLabel(website)}
-                    </p>
-                    <p className="text-xs text-zinc-500">
-                      Schedule: every {website.scheduleMinutes} min
-                    </p>
-                  </div>
-                  <Link
-                    href={`/websites/${website.id}`}
-                    className="text-sm underline"
-                  >
-                    View report
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 text-zinc-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Website</th>
+                  <th className="px-4 py-3 font-medium">Schedule</th>
+                  <th className="px-4 py-3 font-medium">Score</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {websites.map((website) => {
+                  const isPending = website.id.startsWith('pending-');
+                  const isEditing = editingId === website.id;
+
+                  return (
+                    <tr
+                      key={website.id}
+                      className="border-b border-zinc-100 last:border-0"
+                    >
+                      <td className="px-4 py-3">
+                        {isEditing ? (
+                          <input
+                            value={editUrl}
+                            onChange={(event) => setEditUrl(event.target.value)}
+                            className="w-full min-w-48 rounded-lg border border-zinc-300 px-2 py-1"
+                          />
+                        ) : (
+                          <Link
+                            href={isPending ? '/dashboard' : `/websites/${website.id}`}
+                            className="font-medium hover:underline"
+                          >
+                            {website.hostname}
+                          </Link>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        {isEditing ? (
+                          <select
+                            value={editSchedule}
+                            disabled={website.status === 'paused'}
+                            onChange={(event) =>
+                              setEditSchedule(Number(event.target.value))
+                            }
+                            className="rounded-lg border border-zinc-300 px-2 py-1 disabled:opacity-50"
+                          >
+                            {scheduleOptions.map((option) => (
+                              <option
+                                key={option.minutes}
+                                value={option.minutes}
+                                disabled={option.minutes < minSchedule}
+                              >
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          scheduleLabel(website.scheduleMinutes)
+                        )}
+                      </td>
+                      <td className="px-4 py-3">{scoreValue(website)}</td>
+                      <td className="px-4 py-3">{statusLabel(website)}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-2">
+                          {isEditing ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={pendingId === website.id}
+                                onClick={() => {
+                                  void handleSaveEdit(website.id);
+                                }}
+                                className="rounded-lg bg-zinc-950 px-3 py-1 text-white disabled:opacity-50"
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingId(null)}
+                                className="rounded-lg border border-zinc-300 px-3 py-1"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isPending || pendingId === website.id}
+                                onClick={() => startEdit(website)}
+                                className="rounded-lg bg-zinc-100 px-3 py-1 disabled:opacity-50"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isPending || pendingId === website.id}
+                                onClick={() => {
+                                  void handleTogglePause(website);
+                                }}
+                                className="rounded-lg bg-zinc-100 px-3 py-1 disabled:opacity-50"
+                              >
+                                {website.status === 'paused' ? 'Resume' : 'Pause'}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
-      <div className="mt-8 flex flex-wrap gap-4 text-sm">
-        <Link href="/billing" className="underline">
-          Manage billing
-        </Link>
-        {user.role === 'admin' ? (
-          <Link href="/admin" className="underline">
-            Open admin panel
-          </Link>
-        ) : null}
-      </div>
     </main>
   );
 }

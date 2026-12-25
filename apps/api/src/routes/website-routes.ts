@@ -3,6 +3,8 @@ import { requireAuth } from '../middleware/require-auth.js';
 import {
   createWebsiteSchema,
   updateScheduleSchema,
+  updateWebsiteSchema,
+  updateWebsiteStatusSchema,
 } from '../schemas/website-schemas.js';
 import {
   getAuditRun,
@@ -13,7 +15,9 @@ import {
   createWebsite,
   getWebsite,
   listWebsites,
+  updateWebsite,
   updateWebsiteSchedule,
+  updateWebsiteStatus,
 } from '../services/website-service.js';
 import type { AuthenticatedRequest } from '../types/auth.js';
 
@@ -41,7 +45,11 @@ websiteRouter.get('/', async (req, res, next) => {
 websiteRouter.post('/', async (req, res, next) => {
   try {
     const input = createWebsiteSchema.parse(req.body);
-    const website = await createWebsite(getUserId(req), input.url);
+    const website = await createWebsite(
+      getUserId(req),
+      input.url,
+      input.intervalMinutes,
+    );
     res.status(201).json({ website });
   } catch (error) {
     next(error);
@@ -56,6 +64,30 @@ websiteRouter.patch('/:id/schedule', async (req, res, next) => {
       req.params.id,
       input.intervalMinutes,
     );
+    res.json({ website });
+  } catch (error) {
+    next(error);
+  }
+});
+
+websiteRouter.patch('/:id/status', async (req, res, next) => {
+  try {
+    const input = updateWebsiteStatusSchema.parse(req.body);
+    const website = await updateWebsiteStatus(
+      getUserId(req),
+      req.params.id,
+      input.status,
+    );
+    res.json({ website });
+  } catch (error) {
+    next(error);
+  }
+});
+
+websiteRouter.patch('/:id', async (req, res, next) => {
+  try {
+    const input = updateWebsiteSchema.parse(req.body);
+    const website = await updateWebsite(getUserId(req), req.params.id, input);
     res.json({ website });
   } catch (error) {
     next(error);
