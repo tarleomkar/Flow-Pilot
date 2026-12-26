@@ -47,6 +47,15 @@ export type AuditReport = {
 };
 
 /**
+ * One AI suggestion generated from an audit report.
+ */
+export type AiSuggestion = {
+  category: 'seo' | 'speed' | 'accessibility' | 'content';
+  title: string;
+  detail: string;
+};
+
+/**
  * Audit run returned by the API.
  */
 export type AuditRunView = {
@@ -57,6 +66,8 @@ export type AuditRunView = {
   attempts: number;
   failureReason: string | null;
   report: AuditReport | null;
+  suggestions: AiSuggestion[] | null;
+  suggestionError: string | null;
   startedAt: string;
   finishedAt: string | null;
 };

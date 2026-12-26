@@ -156,6 +156,8 @@ export default function DashboardPage() {
         attempts: 0,
         failureReason: null,
         report: null,
+        suggestions: null,
+        suggestionError: null,
         startedAt: new Date().toISOString(),
         finishedAt: null,
       },

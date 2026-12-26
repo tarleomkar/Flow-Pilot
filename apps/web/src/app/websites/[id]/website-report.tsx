@@ -37,6 +37,13 @@ const scheduleOptions = [
 const isInFlight = (audit: AuditRunView | null): boolean =>
   audit?.status === 'queued' || audit?.status === 'running';
 
+const suggestionCategoryLabel = {
+  seo: 'SEO',
+  speed: 'Speed',
+  accessibility: 'Accessibility',
+  content: 'Content',
+} as const;
+
 /**
  * Website audit report with schedule controls and run history.
  */
@@ -245,6 +252,32 @@ export const WebsiteReport = () => {
           <h2 className="text-lg font-semibold">Audit failed</h2>
           <p className="mt-2 text-sm text-red-700">
             {audit.failureReason ?? 'The crawler could not finish this run.'}
+          </p>
+        </section>
+      ) : null}
+      {audit?.suggestions && audit.suggestions.length > 0 ? (
+        <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold">AI suggestions</h2>
+          <ul className="mt-3 space-y-3">
+            {audit.suggestions.map((suggestion) => (
+              <li key={`${suggestion.category}-${suggestion.title}`}>
+                <p className="text-xs uppercase tracking-wide text-zinc-500">
+                  {suggestionCategoryLabel[suggestion.category]}
+                </p>
+                <p className="text-sm font-medium">{suggestion.title}</p>
+                <p className="text-sm text-zinc-600">{suggestion.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : report ? (
+        <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-semibold">AI suggestions</h2>
+          <p className="mt-3 text-sm text-zinc-500">
+            {subscription?.aiSuggestions
+              ? (audit?.suggestionError ??
+                'No suggestions were returned for this report.')
+              : 'Upgrade to Pro or Business to get AI suggestions. Free includes the audit report only.'}
           </p>
         </section>
       ) : null}

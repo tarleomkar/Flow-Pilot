@@ -51,6 +51,14 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 - Schedule changes call `assertScheduleAllowed`. The worker also clamps a stored interval up to the current plan minimum, so a past-due Pro user falls back to daily.
 - Business jobs use a higher queue priority than Pro, and Pro is higher than Free.
 
+## AI suggestions
+
+- After a crawl saves the JSON report, Pro and Business call Gemini with that report only. Raw HTML is never sent to the model.
+- Suggestions use four categories: SEO, speed, accessibility, and content. Each item has a title and a concrete detail.
+- Free keeps the audit report and does not call Gemini. Past-due and canceled accounts follow Free limits.
+- `GEMINI_API_KEY` stays on the API server. If the key is missing or Gemini fails, the audit still completes and the report remains available.
+- Default model: `gemini-3.5-flash-lite`. Override with `GEMINI_MODEL`.
+
 ## Dashboard
 
 - The websites list supports add, edit, pause, and resume. Create and pause/resume update the UI immediately and roll back if the API rejects the change.

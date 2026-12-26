@@ -17,6 +17,7 @@ import { AuditRun, type AuditRunDocument } from '../models/audit-run.js';
 import { Website, type WebsiteDocument } from '../models/website.js';
 import { AppError } from '../utils/app-error.js';
 import { getUserPlanContext } from './plan-limit-service.js';
+import { attachAuditSuggestions } from './suggestion-service.js';
 
 const isDuplicateKeyError = (error: unknown): boolean =>
   typeof error === 'object' &&
@@ -279,8 +280,10 @@ export const processAuditJob = async (job: AuditJobDocument): Promise<void> => {
 
   try {
     const report = await crawlWebsite(website.url);
-    run.status = 'completed';
     run.report = report;
+    await run.save();
+    await attachAuditSuggestions(run, website.userId.toString());
+    run.status = 'completed';
     run.failureReason = null;
     run.finishedAt = new Date();
     await run.save();
@@ -307,6 +310,8 @@ export const processAuditJob = async (job: AuditJobDocument): Promise<void> => {
       run.status = 'failed';
       run.failureReason = reason;
       run.report = null;
+      run.suggestions = null;
+      run.suggestionError = null;
       run.finishedAt = new Date();
       await run.save();
       await finishJob(job, 'failed', reason);
