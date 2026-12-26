@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
-import { isDarkShellPath } from '@/lib/theme';
+import { isDarkShellPath, isProtectedPath } from '@/lib/theme';
 
 /**
  * Top navigation with session-aware actions.
@@ -44,6 +44,7 @@ export const SiteHeader = () => {
   const linkClass = isLanding
     ? 'text-zinc-300 transition-colors hover:text-white'
     : 'text-zinc-600 transition-colors hover:text-zinc-950';
+  const showMarketingLinks = !user && !(isLoading && isProtectedPath(pathname));
 
   return (
     <header
@@ -61,15 +62,19 @@ export const SiteHeader = () => {
           FlowPilot
         </Link>
         <nav className="hidden items-center gap-5 text-sm md:flex">
-          <Link href="/#features" className={linkClass}>
-            Features
-          </Link>
-          <Link href="/#how-it-works" className={linkClass}>
-            How it works
-          </Link>
-          <Link href="/#faq" className={linkClass}>
-            FAQ
-          </Link>
+          {showMarketingLinks ? (
+            <>
+              <Link href="/#features" className={linkClass}>
+                Features
+              </Link>
+              <Link href="/#how-it-works" className={linkClass}>
+                How it works
+              </Link>
+              <Link href="/#faq" className={linkClass}>
+                FAQ
+              </Link>
+            </>
+          ) : null}
           {isLoading ? (
             <span className={isLanding ? 'text-zinc-500' : 'text-zinc-400'}>
               Checking session…
@@ -137,15 +142,19 @@ export const SiteHeader = () => {
           }`}
         >
           <div className="flex flex-col gap-3 text-sm">
-            <Link href="/#features" onClick={closeMenu}>
-              Features
-            </Link>
-            <Link href="/#how-it-works" onClick={closeMenu}>
-              How it works
-            </Link>
-            <Link href="/#faq" onClick={closeMenu}>
-              FAQ
-            </Link>
+            {showMarketingLinks ? (
+              <>
+                <Link href="/#features" onClick={closeMenu}>
+                  Features
+                </Link>
+                <Link href="/#how-it-works" onClick={closeMenu}>
+                  How it works
+                </Link>
+                <Link href="/#faq" onClick={closeMenu}>
+                  FAQ
+                </Link>
+              </>
+            ) : null}
             {user ? (
               <>
                 <Link href="/dashboard" onClick={closeMenu}>
