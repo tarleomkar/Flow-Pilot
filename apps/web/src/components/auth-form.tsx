@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { apiFetch, type PublicUser } from '@/lib/auth-api';
+import { useToast } from '@/components/toast-provider';
 
 type AuthFormProps = {
   mode: 'login' | 'signup';
@@ -14,6 +15,7 @@ type AuthFormProps = {
  */
 export const AuthForm = ({ mode }: AuthFormProps) => {
   const router = useRouter();
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,12 +31,14 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
+      toast.success(mode === 'login' ? 'Logged in' : 'Account created');
       router.push('/dashboard');
       router.refresh();
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : 'Request failed',
-      );
+      const message =
+        submitError instanceof Error ? submitError.message : 'Request failed';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

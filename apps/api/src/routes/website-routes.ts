@@ -13,6 +13,7 @@ import {
 } from '../services/audit-service.js';
 import {
   createWebsite,
+  deleteWebsite,
   getWebsite,
   listWebsites,
   updateWebsite,
@@ -98,6 +99,15 @@ websiteRouter.get('/:id', async (req, res, next) => {
   try {
     const website = await getWebsite(getUserId(req), req.params.id);
     res.json({ website });
+  } catch (error) {
+    next(error);
+  }
+});
+
+websiteRouter.delete('/:id', async (req, res, next) => {
+  try {
+    await deleteWebsite(getUserId(req), req.params.id);
+    res.status(204).send();
   } catch (error) {
     next(error);
   }

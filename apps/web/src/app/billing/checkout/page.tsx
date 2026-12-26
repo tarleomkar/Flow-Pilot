@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { fetchCurrentUser } from '@/lib/auth-api';
 import {
   completeMockCheckout,
@@ -21,6 +22,7 @@ const fieldClass =
 const CheckoutContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const toast = useToast();
   const checkoutId = searchParams.get('id');
   const [checkout, setCheckout] = useState<CheckoutView | null>(null);
   const [cardNumber, setCardNumber] = useState('');
@@ -85,13 +87,19 @@ const CheckoutContent = () => {
 
     try {
       await completeMockCheckout(checkoutId, outcome);
+      if (outcome === 'success') {
+        toast.success('Payment successful');
+      } else {
+        toast.error('Payment failed');
+      }
       router.push('/billing');
     } catch (completeError) {
-      setError(
+      const message =
         completeError instanceof Error
           ? completeError.message
-          : 'Unable to complete checkout',
-      );
+          : 'Unable to complete checkout';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingOutcome(null);
     }

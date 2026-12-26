@@ -3,6 +3,8 @@ import { validateWebsiteUrl } from '../audit/url-validation.js';
 import { getPlan } from '../billing/plans.js';
 import { kickAuditWorker } from '../jobs/runner.js';
 import { clampScheduleMinutes, getNextRunAt } from '../jobs/schedule.js';
+import { AuditJob } from '../models/audit-job.js';
+import { AuditRun } from '../models/audit-run.js';
 import { Website, type WebsiteDocument } from '../models/website.js';
 import { AppError } from '../utils/app-error.js';
 import {
@@ -292,4 +294,30 @@ export const updateWebsiteStatus = async (
     website,
     await getLatestAudit(website._id.toString()),
   );
+};
+
+/**
+ * Deletes a website owned by the user, plus its jobs and audit history.
+ *
+ * @param userId - Owner id.
+ * @param websiteId - Website id.
+ */
+export const deleteWebsite = async (
+  userId: string,
+  websiteId: string,
+): Promise<void> => {
+  if (!isValidObjectId(websiteId)) {
+    throw new AppError('Website not found', 404);
+  }
+
+  const website = await Website.findOne({ _id: websiteId, userId });
+  if (!website) {
+    throw new AppError('Website not found', 404);
+  }
+
+  await Promise.all([
+    AuditJob.deleteMany({ websiteId: website._id }),
+    AuditRun.deleteMany({ websiteId: website._id }),
+    website.deleteOne(),
+  ]);
 };

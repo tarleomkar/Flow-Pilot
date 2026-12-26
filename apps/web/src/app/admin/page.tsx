@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
 
 /**
@@ -9,6 +10,7 @@ import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
  */
 export default function AdminPage() {
   const router = useRouter();
+  const toast = useToast();
   const [users, setUsers] = useState<PublicUser[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,12 +68,14 @@ export default function AdminPage() {
       setUsers((current) =>
         current.map((user) => (user.id === data.user.id ? data.user : user)),
       );
+      toast.success('Account disabled');
     } catch (disableError) {
-      setError(
+      const message =
         disableError instanceof Error
           ? disableError.message
-          : 'Unable to disable user',
-      );
+          : 'Unable to disable user';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingId(null);
     }

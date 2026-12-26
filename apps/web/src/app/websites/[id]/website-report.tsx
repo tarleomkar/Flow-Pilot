@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { fetchCurrentUser } from '@/lib/auth-api';
 import { fetchSubscription, type SubscriptionView } from '@/lib/billing-api';
 import {
@@ -186,6 +187,7 @@ const ScoreHistoryChart = ({ runs }: ScoreHistoryChartProps) => {
 export const WebsiteReport = () => {
   const router = useRouter();
   const params = useParams<{ id: string }>();
+  const toast = useToast();
   const [website, setWebsite] = useState<WebsiteView | null>(null);
   const [history, setHistory] = useState<AuditRunView[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionView | null>(
@@ -271,10 +273,12 @@ export const WebsiteReport = () => {
     try {
       const audit = await startWebsiteAudit(website.id);
       setWebsite({ ...website, latestAudit: audit });
+      toast.success('Audit started');
     } catch (runError) {
-      setError(
-        runError instanceof Error ? runError.message : 'Unable to run audit',
-      );
+      const message =
+        runError instanceof Error ? runError.message : 'Unable to run audit';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsRunning(false);
     }
@@ -291,12 +295,14 @@ export const WebsiteReport = () => {
     try {
       const next = await updateWebsiteSchedule(website.id, intervalMinutes);
       setWebsite(next);
+      toast.success('Schedule updated');
     } catch (scheduleError) {
-      setError(
+      const message =
         scheduleError instanceof Error
           ? scheduleError.message
-          : 'Unable to update schedule',
-      );
+          : 'Unable to update schedule';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSavingSchedule(false);
     }

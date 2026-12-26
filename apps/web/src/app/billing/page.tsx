@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { fetchCurrentUser } from '@/lib/auth-api';
 import {
   cancelSubscription,
@@ -28,6 +29,7 @@ const formatSchedule = (minutes: number): string => {
  */
 export default function BillingPage() {
   const router = useRouter();
+  const toast = useToast();
   const [plans, setPlans] = useState<PlanDefinition[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionView | null>(
     null,
@@ -73,6 +75,7 @@ export default function BillingPage() {
         );
         if (!cancelled && checkoutResult === 'success') {
           setCheckoutNotice('Payment received. Updating your plan…');
+          toast.success('Payment received');
           refreshTimer = window.setTimeout(() => {
             void fetchSubscription().then((next) => {
               if (!cancelled) {
@@ -84,6 +87,7 @@ export default function BillingPage() {
         }
         if (!cancelled && checkoutResult === 'cancel') {
           setCheckoutNotice('Checkout was canceled.');
+          toast.error('Checkout was canceled');
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -105,7 +109,7 @@ export default function BillingPage() {
         window.clearTimeout(refreshTimer);
       }
     };
-  }, [router]);
+  }, [router, toast]);
 
   const handleSelectPlan = async (plan: PlanDefinition['id']) => {
     setPendingPlan(plan);
@@ -122,12 +126,14 @@ export default function BillingPage() {
         return;
       }
       setSubscription(result.subscription);
+      toast.success(`Switched to ${result.subscription.plan}`);
     } catch (selectError) {
-      setError(
+      const message =
         selectError instanceof Error
           ? selectError.message
-          : 'Unable to start checkout',
-      );
+          : 'Unable to start checkout';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingPlan(null);
     }
@@ -140,12 +146,14 @@ export default function BillingPage() {
     try {
       const next = await cancelSubscription();
       setSubscription(next);
+      toast.success('Subscription canceled');
     } catch (cancelError) {
-      setError(
+      const message =
         cancelError instanceof Error
           ? cancelError.message
-          : 'Unable to cancel subscription',
-      );
+          : 'Unable to cancel subscription';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingPlan(null);
     }

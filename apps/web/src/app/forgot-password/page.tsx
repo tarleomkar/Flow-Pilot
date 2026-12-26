@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { apiFetch } from '@/lib/auth-api';
 
 /**
  * Forgot-password page. The API logs the reset link to the console.
  */
 export default function ForgotPasswordPage() {
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -24,11 +26,14 @@ export default function ForgotPasswordPage() {
         method: 'POST',
         body: JSON.stringify({ email }),
       });
-      setMessage(`${data.message} Check the API terminal for the mock email.`);
+      const nextMessage = `${data.message} Check the API terminal for the mock email.`;
+      setMessage(nextMessage);
+      toast.success('Reset link sent');
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : 'Request failed',
-      );
+      const message =
+        submitError instanceof Error ? submitError.message : 'Request failed';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

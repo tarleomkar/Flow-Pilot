@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { apiFetch } from '@/lib/auth-api';
 
 /**
@@ -11,6 +12,7 @@ import { apiFetch } from '@/lib/auth-api';
 export const ResetPasswordForm = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const toast = useToast();
   const token = searchParams.get('token') ?? '';
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -26,11 +28,13 @@ export const ResetPasswordForm = () => {
         method: 'POST',
         body: JSON.stringify({ token, password }),
       });
+      toast.success('Password updated');
       router.push('/login');
     } catch (submitError) {
-      setError(
-        submitError instanceof Error ? submitError.message : 'Request failed',
-      );
+      const message =
+        submitError instanceof Error ? submitError.message : 'Request failed';
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

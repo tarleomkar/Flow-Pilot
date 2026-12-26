@@ -161,6 +161,13 @@ export const updateWebsite = async (
 };
 
 /**
+ * Deletes a website and its audit history.
+ */
+export const deleteWebsite = async (websiteId: string): Promise<void> => {
+  await apiFetch<void>(`/websites/${websiteId}`, { method: 'DELETE' });
+};
+
+/**
  * Pauses or resumes a website.
  */
 export const updateWebsiteStatus = async (

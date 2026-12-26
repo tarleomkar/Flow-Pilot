@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
 import { isDarkShellPath, isProtectedPath } from '@/lib/theme';
 
@@ -12,6 +13,7 @@ import { isDarkShellPath, isProtectedPath } from '@/lib/theme';
 export const SiteHeader = () => {
   const router = useRouter();
   const pathname = usePathname();
+  const toast = useToast();
   const isLanding = isDarkShellPath(pathname);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -35,10 +37,17 @@ export const SiteHeader = () => {
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = async () => {
-    await apiFetch('/auth/logout', { method: 'POST' });
-    setUser(null);
-    router.push('/login');
-    router.refresh();
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' });
+      setUser(null);
+      toast.success('Logged out');
+      router.push('/login');
+      router.refresh();
+    } catch (logoutError) {
+      toast.error(
+        logoutError instanceof Error ? logoutError.message : 'Unable to log out',
+      );
+    }
   };
 
   const linkClass = isLanding

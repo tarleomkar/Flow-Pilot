@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
 import { fetchSubscription, type SubscriptionView } from '@/lib/billing-api';
 import {
   createWebsite,
+  deleteWebsite,
   fetchWebsites,
   updateWebsite,
   updateWebsiteStatus,
@@ -59,6 +61,7 @@ const statusLabel = (website: WebsiteView): string => {
  */
 export default function DashboardPage() {
   const router = useRouter();
+  const toast = useToast();
   const [user, setUser] = useState<PublicUser | null>(null);
   const [subscription, setSubscription] = useState<SubscriptionView | null>(
     null,
@@ -174,14 +177,16 @@ export default function DashboardPage() {
       setWebsites((current) =>
         current.map((item) => (item.id === pending.id ? website : item)),
       );
+      toast.success('Website added');
     } catch (saveError) {
-      setWebsites((current) => current.filter((item) => item.id !== pending.id));
-      setUrl(pending.url);
-      setError(
+      const message =
         saveError instanceof Error
           ? saveError.message
-          : 'Unable to add website',
-      );
+          : 'Unable to add website';
+      setWebsites((current) => current.filter((item) => item.id !== pending.id));
+      setUrl(pending.url);
+      setError(message);
+      toast.error(message);
     } finally {
       setIsSaving(false);
     }
@@ -223,13 +228,15 @@ export default function DashboardPage() {
         current.map((item) => (item.id === websiteId ? website : item)),
       );
       setEditingId(null);
+      toast.success('Website updated');
     } catch (editError) {
-      setWebsites(previous);
-      setError(
+      const message =
         editError instanceof Error
           ? editError.message
-          : 'Unable to update website',
-      );
+          : 'Unable to update website';
+      setWebsites(previous);
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingId(null);
     }
@@ -251,13 +258,44 @@ export default function DashboardPage() {
       setWebsites((current) =>
         current.map((item) => (item.id === website.id ? updated : item)),
       );
+      toast.success(nextStatus === 'paused' ? 'Website paused' : 'Website resumed');
     } catch (toggleError) {
-      setWebsites(previous);
-      setError(
+      const message =
         toggleError instanceof Error
           ? toggleError.message
-          : 'Unable to update website status',
-      );
+          : 'Unable to update website status';
+      setWebsites(previous);
+      setError(message);
+      toast.error(message);
+    } finally {
+      setPendingId(null);
+    }
+  };
+
+  const handleDelete = async (website: WebsiteView) => {
+    const confirmed = window.confirm(
+      `Delete ${website.hostname}? This removes its audit history.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    const previous = websites;
+    setPendingId(website.id);
+    setError(null);
+    setWebsites((current) => current.filter((item) => item.id !== website.id));
+
+    try {
+      await deleteWebsite(website.id);
+      toast.success('Website deleted');
+    } catch (deleteError) {
+      const message =
+        deleteError instanceof Error
+          ? deleteError.message
+          : 'Unable to delete website';
+      setWebsites(previous);
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingId(null);
     }
@@ -459,6 +497,16 @@ export default function DashboardPage() {
                                 className="rounded-full border border-white/15 bg-white/5 px-3 py-1 disabled:opacity-50"
                               >
                                 {website.status === 'paused' ? 'Resume' : 'Pause'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isPending || pendingId === website.id}
+                                onClick={() => {
+                                  void handleDelete(website);
+                                }}
+                                className="rounded-full border border-rose-400/30 px-3 py-1 text-rose-300 disabled:opacity-50"
+                              >
+                                Delete
                               </button>
                             </>
                           )}
