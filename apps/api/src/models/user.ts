@@ -42,6 +42,14 @@ const userSchema = new Schema(
       default: 'active',
       required: true,
     },
+    stripeCustomerId: {
+      type: String,
+      default: null,
+    },
+    stripeSubscriptionId: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true },
 );
