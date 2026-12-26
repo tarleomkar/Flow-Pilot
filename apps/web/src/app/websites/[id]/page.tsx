@@ -8,7 +8,7 @@ export default function WebsiteReportPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16">
           <p className="text-zinc-400">Loading report…</p>
         </main>
       }
