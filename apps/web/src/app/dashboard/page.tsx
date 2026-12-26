@@ -19,6 +19,9 @@ const scheduleOptions = [
   { minutes: 24 * 60, label: 'Daily' },
 ];
 
+const fieldClass =
+  'mt-1 w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-sm text-white outline-none transition-colors focus:border-emerald-300';
+
 const scheduleLabel = (minutes: number): string => {
   if (minutes === 15) {
     return 'Every 15 min';
@@ -262,16 +265,16 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-zinc-500">Loading websites…</p>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-zinc-400">Loading websites…</p>
       </main>
     );
   }
 
   if (!user) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-sm text-red-700">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-sm text-red-400">
           {error ?? 'Unable to load websites'}
         </p>
       </main>
@@ -285,41 +288,44 @@ export default function DashboardPage() {
   const minSchedule = subscription?.minScheduleMinutes ?? 24 * 60;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+      <p className="text-sm font-medium uppercase tracking-[0.18em] text-emerald-300">
+        Workspace
+      </p>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-3xl font-semibold tracking-tight">Your websites</h1>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-zinc-400">
           {websiteLimit === null
             ? `${activeCount} used · ${subscription?.plan ?? user.plan}`
             : `${activeCount} of ${websiteLimit} used · ${subscription?.plan ?? user.plan}`}
         </p>
       </div>
 
-      <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
+      <section className="mt-8 rounded-3xl border border-white/10 bg-zinc-900 p-4 shadow-xl sm:p-6">
         <h2 className="text-lg font-semibold">Add a website</h2>
         <form
           className="mt-4 grid gap-3 sm:grid-cols-[1fr_10rem_auto]"
           onSubmit={handleAddWebsite}
         >
-          <label className="text-sm text-zinc-600">
+          <label className="text-sm text-zinc-300">
             URL
             <input
               type="text"
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               placeholder="https://your-site.com"
-              className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              className={`${fieldClass} placeholder:text-zinc-500`}
               required
             />
           </label>
-          <label className="text-sm text-zinc-600">
+          <label className="text-sm text-zinc-300">
             Schedule
             <select
               value={scheduleMinutes}
               onChange={(event) =>
                 setScheduleMinutes(Number(event.target.value))
               }
-              className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              className={fieldClass}
             >
               {scheduleOptions.map((option) => (
                 <option
@@ -335,23 +341,23 @@ export default function DashboardPage() {
           <button
             type="submit"
             disabled={isSaving}
-            className="self-end rounded-xl bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-500 disabled:opacity-50"
+            className="self-end rounded-full bg-white px-4 py-2 text-sm text-zinc-950 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-zinc-200 disabled:opacity-50"
           >
             {isSaving ? 'Adding…' : 'Add website'}
           </button>
         </form>
-        {error ? <p className="mt-3 text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
       </section>
 
-      <section className="mt-8 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+      <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 shadow-xl">
         {websites.length === 0 ? (
-          <p className="px-4 py-8 text-sm text-zinc-500 sm:px-6">
+          <p className="px-4 py-8 text-sm text-zinc-400 sm:px-6">
             No websites yet. Add a live public site to run the first audit.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="border-b border-zinc-200 text-zinc-500">
+              <thead className="border-b border-white/10 text-zinc-400">
                 <tr>
                   <th className="px-4 py-3 font-medium">Website</th>
                   <th className="px-4 py-3 font-medium">Schedule</th>
@@ -368,25 +374,25 @@ export default function DashboardPage() {
                   return (
                     <tr
                       key={website.id}
-                      className="border-b border-zinc-100 last:border-0"
+                      className="border-b border-white/5 last:border-0"
                     >
                       <td className="px-4 py-3">
                         {isEditing ? (
                           <input
                             value={editUrl}
                             onChange={(event) => setEditUrl(event.target.value)}
-                            className="w-full min-w-48 rounded-lg border border-zinc-300 px-2 py-1"
+                            className="w-full min-w-48 rounded-lg border border-white/10 bg-zinc-950 px-2 py-1 text-white outline-none focus:border-emerald-300"
                           />
                         ) : (
                           <Link
                             href={isPending ? '/dashboard' : `/websites/${website.id}`}
-                            className="font-medium hover:underline"
+                            className="font-medium text-white hover:underline"
                           >
                             {website.hostname}
                           </Link>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-zinc-300">
                         {isEditing ? (
                           <select
                             value={editSchedule}
@@ -394,7 +400,7 @@ export default function DashboardPage() {
                             onChange={(event) =>
                               setEditSchedule(Number(event.target.value))
                             }
-                            className="rounded-lg border border-zinc-300 px-2 py-1 disabled:opacity-50"
+                            className="rounded-lg border border-white/10 bg-zinc-950 px-2 py-1 text-white disabled:opacity-50"
                           >
                             {scheduleOptions.map((option) => (
                               <option
@@ -411,7 +417,7 @@ export default function DashboardPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">{scoreValue(website)}</td>
-                      <td className="px-4 py-3">{statusLabel(website)}</td>
+                      <td className="px-4 py-3 text-zinc-300">{statusLabel(website)}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
                           {isEditing ? (
@@ -422,14 +428,14 @@ export default function DashboardPage() {
                                 onClick={() => {
                                   void handleSaveEdit(website.id);
                                 }}
-                                className="rounded-lg bg-zinc-950 px-3 py-1 text-white disabled:opacity-50"
+                                className="rounded-full bg-white px-3 py-1 text-zinc-950 disabled:opacity-50"
                               >
                                 Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingId(null)}
-                                className="rounded-lg border border-zinc-300 px-3 py-1"
+                                className="rounded-full border border-white/20 px-3 py-1"
                               >
                                 Cancel
                               </button>
@@ -440,7 +446,7 @@ export default function DashboardPage() {
                                 type="button"
                                 disabled={isPending || pendingId === website.id}
                                 onClick={() => startEdit(website)}
-                                className="rounded-lg bg-zinc-100 px-3 py-1 disabled:opacity-50"
+                                className="rounded-full border border-white/15 bg-white/5 px-3 py-1 disabled:opacity-50"
                               >
                                 Edit
                               </button>
@@ -450,7 +456,7 @@ export default function DashboardPage() {
                                 onClick={() => {
                                   void handleTogglePause(website);
                                 }}
-                                className="rounded-lg bg-zinc-100 px-3 py-1 disabled:opacity-50"
+                                className="rounded-full border border-white/15 bg-white/5 px-3 py-1 disabled:opacity-50"
                               >
                                 {website.status === 'paused' ? 'Resume' : 'Pause'}
                               </button>

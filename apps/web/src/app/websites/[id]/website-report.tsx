@@ -34,6 +34,8 @@ const scheduleOptions = [
   { minutes: 24 * 60, label: 'Daily' },
 ];
 
+const cardClass = 'rounded-3xl border border-white/10 bg-zinc-900 p-6 shadow-xl';
+
 const isInFlight = (audit: AuditRunView | null): boolean =>
   audit?.status === 'queued' || audit?.status === 'running';
 
@@ -168,17 +170,17 @@ export const WebsiteReport = () => {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-zinc-500">Loading report…</p>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-zinc-400">Loading report…</p>
       </main>
     );
   }
 
   if (!website) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-sm text-red-700">{error ?? 'Website not found'}</p>
-        <Link href="/dashboard" className="mt-4 inline-block text-sm underline">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-sm text-red-400">{error ?? 'Website not found'}</p>
+        <Link href="/dashboard" className="mt-4 inline-block text-sm text-white underline">
           Back to dashboard
         </Link>
       </main>
@@ -191,16 +193,16 @@ export const WebsiteReport = () => {
   const auditBusy = isRunning || isInFlight(audit);
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
-      <Link href="/dashboard" className="text-sm underline">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+      <Link href="/dashboard" className="text-sm text-zinc-400 underline hover:text-white">
         Back to dashboard
       </Link>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight">
         {website.hostname}
       </h1>
-      <p className="mt-2 text-zinc-600">{website.url}</p>
+      <p className="mt-2 text-zinc-400">{website.url}</p>
       <p className="mt-1 text-sm text-zinc-500">Status: {website.status}</p>
-      {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="mt-4 text-sm text-red-400">{error}</p> : null}
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -208,14 +210,14 @@ export const WebsiteReport = () => {
           onClick={() => {
             void handleRunAudit();
           }}
-          className="rounded-full bg-zinc-950 px-4 py-2 text-sm text-white hover:bg-zinc-800 disabled:opacity-50"
+          className="rounded-full bg-white px-4 py-2 text-sm text-zinc-950 hover:bg-zinc-200 disabled:opacity-50"
         >
           {auditBusy ? 'Audit running…' : 'Run audit'}
         </button>
-        <label className="text-sm text-zinc-600">
+        <label className="text-sm text-zinc-300">
           Schedule
           <select
-            className="ml-2 rounded-full border border-zinc-300 px-3 py-2"
+            className="ml-2 rounded-full border border-white/10 bg-zinc-950 px-3 py-2 text-white"
             value={website.scheduleMinutes}
             disabled={isSavingSchedule || website.status === 'paused'}
             onChange={(event) => {
@@ -240,40 +242,40 @@ export const WebsiteReport = () => {
         </p>
       ) : null}
       {!audit ? (
-        <p className="mt-8 text-sm text-zinc-500">No audit has been run yet.</p>
+        <p className="mt-8 text-sm text-zinc-400">No audit has been run yet.</p>
       ) : null}
       {isInFlight(audit) ? (
-        <p className="mt-8 text-sm text-zinc-500">
+        <p className="mt-8 text-sm text-zinc-400">
           The background worker is running this audit.
         </p>
       ) : null}
       {audit?.status === 'failed' ? (
-        <section className="mt-8 rounded-2xl border border-red-200 bg-white p-6">
+        <section className="mt-8 rounded-3xl border border-red-400/30 bg-zinc-900 p-6">
           <h2 className="text-lg font-semibold">Audit failed</h2>
-          <p className="mt-2 text-sm text-red-700">
+          <p className="mt-2 text-sm text-red-400">
             {audit.failureReason ?? 'The crawler could not finish this run.'}
           </p>
         </section>
       ) : null}
       {audit?.suggestions && audit.suggestions.length > 0 ? (
-        <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <section className={`mt-8 ${cardClass}`}>
           <h2 className="text-lg font-semibold">AI suggestions</h2>
           <ul className="mt-3 space-y-3">
             {audit.suggestions.map((suggestion) => (
               <li key={`${suggestion.category}-${suggestion.title}`}>
-                <p className="text-xs uppercase tracking-wide text-zinc-500">
+                <p className="text-xs uppercase tracking-wide text-emerald-300">
                   {suggestionCategoryLabel[suggestion.category]}
                 </p>
                 <p className="text-sm font-medium">{suggestion.title}</p>
-                <p className="text-sm text-zinc-600">{suggestion.detail}</p>
+                <p className="text-sm text-zinc-400">{suggestion.detail}</p>
               </li>
             ))}
           </ul>
         </section>
       ) : report ? (
-        <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <section className={`mt-8 ${cardClass}`}>
           <h2 className="text-lg font-semibold">AI suggestions</h2>
-          <p className="mt-3 text-sm text-zinc-500">
+          <p className="mt-3 text-sm text-zinc-400">
             {subscription?.aiSuggestions
               ? (audit?.suggestionError ??
                 'No suggestions were returned for this report.')
@@ -283,10 +285,10 @@ export const WebsiteReport = () => {
       ) : null}
       {report ? (
         <div className="mt-8 space-y-6">
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-            <p className="text-sm text-zinc-500">Overall score</p>
-            <p className="mt-1 text-4xl font-semibold">{report.overallScore}</p>
-            <p className="mt-2 text-sm text-zinc-500">
+          <section className={cardClass}>
+            <p className="text-sm text-zinc-400">Overall score</p>
+            <p className="mt-1 text-4xl font-semibold text-white">{report.overallScore}</p>
+            <p className="mt-2 text-sm text-zinc-400">
               Crawled {report.crawledPages.length}{' '}
               {report.crawledPages.length === 1 ? 'page' : 'pages'}. Core Web
               Vitals are mocked because PageSpeed Insights is not configured.
@@ -296,18 +298,18 @@ export const WebsiteReport = () => {
             {categoryLabels.map((category) => (
               <div
                 key={category.key}
-                className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm"
+                className="rounded-3xl border border-white/10 bg-zinc-900 p-4 shadow-xl"
               >
-                <p className="text-sm text-zinc-500">{category.label}</p>
+                <p className="text-sm text-zinc-400">{category.label}</p>
                 <p className="mt-1 text-2xl font-semibold">
                   {report.categories[category.key]}
                 </p>
               </div>
             ))}
           </section>
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+          <section className={cardClass}>
             <h2 className="text-lg font-semibold">Checks</h2>
-            <ul className="mt-3 space-y-1 text-sm text-zinc-600">
+            <ul className="mt-3 space-y-1 text-sm text-zinc-400">
               <li>HTTPS: {report.checks.https ? 'yes' : 'no'}</li>
               <li>Homepage status: {report.checks.homepageStatus}</li>
               <li>Response time: {report.checks.responseTimeMs} ms</li>
@@ -326,10 +328,10 @@ export const WebsiteReport = () => {
               </li>
             </ul>
           </section>
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+          <section className={cardClass}>
             <h2 className="text-lg font-semibold">Issues</h2>
             {report.issues.length === 0 ? (
-              <p className="mt-3 text-sm text-zinc-500">No issues found.</p>
+              <p className="mt-3 text-sm text-zinc-400">No issues found.</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {report.issues.map((issue) => (
@@ -345,14 +347,14 @@ export const WebsiteReport = () => {
           </section>
         </div>
       ) : null}
-      <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <section className={`mt-8 ${cardClass}`}>
         <h2 className="text-lg font-semibold">Run history</h2>
         {history.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-500">No runs recorded yet.</p>
+          <p className="mt-3 text-sm text-zinc-400">No runs recorded yet.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {history.map((run) => (
-              <li key={run.id} className="text-sm text-zinc-700">
+              <li key={run.id} className="text-sm text-zinc-300">
                 <p className="font-medium">
                   {run.status} · {run.trigger} · attempt {run.attempts}
                 </p>
