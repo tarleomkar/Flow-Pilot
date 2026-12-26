@@ -8,12 +8,22 @@ import {
 export const ACCESS_COOKIE = 'fp_access';
 export const REFRESH_COOKIE = 'fp_refresh';
 
-const baseCookieOptions = (): CookieOptions => ({
-  httpOnly: true,
-  sameSite: 'lax',
-  secure: env.NODE_ENV === 'production',
-  path: '/',
-});
+/**
+ * Cookie flags for auth tokens.
+ * Production uses SameSite=None so the Vercel frontend can send cookies to the API host.
+ *
+ * @returns Shared httpOnly cookie options.
+ */
+const baseCookieOptions = (): CookieOptions => {
+  const isProduction = env.NODE_ENV === 'production';
+
+  return {
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
+    path: '/',
+  };
+};
 
 /**
  * Writes access and refresh cookies on the response.

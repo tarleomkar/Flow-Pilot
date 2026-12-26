@@ -13,7 +13,7 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 ## Auth
 
 - Passwords are hashed with bcrypt (12 rounds).
-- Access tokens are JWTs in an httpOnly cookie (`fp_access`, 15 minutes).
+- Access tokens are JWTs in an httpOnly cookie (`fp_access`, 15 minutes). Local cookies use `SameSite=Lax`. Production cookies use `SameSite=None; Secure` so the Vercel site can send them to the API on another host.
 - Refresh tokens are opaque random values, stored as SHA-256 hashes, and rotated on every `/auth/refresh`.
 - The web client calls `/auth/refresh` once when an API request returns 401, then retries that request. Concurrent 401s share one refresh so a rotated token is not reused.
 - Reuse of a revoked refresh token revokes every active refresh token for that user.
