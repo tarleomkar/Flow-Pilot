@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
+import { isDarkShellPath } from '@/lib/theme';
 
 /**
  * Top navigation with session-aware actions.
@@ -11,7 +12,7 @@ import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
 export const SiteHeader = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const isLanding = pathname === '/';
+  const isLanding = isDarkShellPath(pathname);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);

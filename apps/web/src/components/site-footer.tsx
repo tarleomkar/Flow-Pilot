@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { isDarkShellPath } from '@/lib/theme';
 
 /**
  * Site-wide footer with product and account links.
  */
 export const SiteFooter = () => {
   const pathname = usePathname();
-  const isLanding = pathname === '/';
+  const isLanding = isDarkShellPath(pathname);
 
   return (
     <footer

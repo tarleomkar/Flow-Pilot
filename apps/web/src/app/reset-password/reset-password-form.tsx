@@ -38,7 +38,7 @@ export const ResetPasswordForm = () => {
 
   if (!token) {
     return (
-      <p className="text-sm text-red-700">
+      <p className="text-sm text-red-400">
         Reset token is missing. Request a new link from{' '}
         <Link href="/forgot-password" className="underline">
           forgot password
@@ -50,7 +50,7 @@ export const ResetPasswordForm = () => {
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-1 text-sm text-zinc-300">
         <span>New password</span>
         <input
           type="password"
@@ -58,14 +58,14 @@ export const ResetPasswordForm = () => {
           minLength={8}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-xl border border-zinc-300 px-3 py-2 outline-none focus:border-zinc-950"
+          className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white outline-none transition-colors focus:border-emerald-300"
         />
       </label>
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="text-sm text-red-400">{error}</p> : null}
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full rounded-full bg-zinc-950 px-4 py-2.5 text-white hover:bg-zinc-800 disabled:opacity-60"
+        className="w-full rounded-full bg-white px-4 py-2.5 text-zinc-950 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-zinc-200 disabled:opacity-60"
       >
         {isSubmitting ? 'Updating…' : 'Update password'}
       </button>
