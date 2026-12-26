@@ -8,6 +8,7 @@ import {
 import {
   cancelSubscription,
   completeMockCheckout,
+  getBillingProviderName,
   getCheckout,
   getPlanCatalog,
   getSubscription,
@@ -33,6 +34,10 @@ billingRouter.get('/plans', (_req, res) => {
   res.json({ plans: getPlanCatalog() });
 });
 
+billingRouter.get('/provider', (_req, res) => {
+  res.json({ provider: getBillingProviderName() });
+});
+
 billingRouter.post('/webhook', async (req, res, next) => {
   try {
     const rawBody = Buffer.isBuffer(req.body)
@@ -45,7 +50,8 @@ billingRouter.post('/webhook', async (req, res, next) => {
       throw new AppError('Webhook body is required', 400);
     }
 
-    const signatureHeader = req.header('x-flowpilot-signature');
+    const signatureHeader =
+      req.header('stripe-signature') ?? req.header('x-flowpilot-signature');
     const result = await processBillingWebhook(rawBody, signatureHeader);
     res.json({ received: true, duplicate: result.duplicate });
   } catch (error) {

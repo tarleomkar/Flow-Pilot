@@ -23,9 +23,10 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 
 ## Billing
 
-- Payments use a **mock billing provider** behind a `BillingProvider` interface. No Stripe or Razorpay account is required. Trade-off: slightly fewer points than a real test-mode gateway, with the same checkout, webhook, and state-sync flow.
-- Paid plans start a pending checkout. The fake Pay page calls `/billing/mock/complete`, which signs a webhook event with `BILLING_WEBHOOK_SECRET` and processes it through the same verifier as `POST /billing/webhook`.
-- Webhook authenticity uses HMAC SHA-256 in `x-flowpilot-signature`. Events are stored by `eventId` so retries are idempotent.
+- Payments use a `BillingProvider` interface. If `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are set, FlowPilot uses Stripe Checkout in test mode. Otherwise it keeps the mock Pay page.
+- Stripe Checkout creates a monthly subscription with inline `price_data`, so Dashboard Price IDs are not required.
+- Stripe webhooks are verified with `stripe-signature` and `STRIPE_WEBHOOK_SECRET`. Local forwarding uses `stripe listen --forward-to localhost:4000/billing/webhook`.
+- Mock webhooks still use HMAC SHA-256 in `x-flowpilot-signature`. Events are stored by `eventId` so retries are idempotent.
 - Handled events: `payment.succeeded`, `plan.changed`, `subscription.canceled`, `payment.failed`.
 - Plan limits are enforced on the server: website caps and minimum schedule interval. A Free user cannot set an hourly schedule.
 - `past_due` keeps the stored paid plan but applies Free limits until payment succeeds.

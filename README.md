@@ -1,6 +1,6 @@
 # FlowPilot
 
-Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **mock billing**, **website audits**, **background jobs**, **AI suggestions**, and the **dashboard**.
+Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **billing**, **website audits**, **background jobs**, **AI suggestions**, and the **dashboard**.
 
 ## Prerequisites
 
@@ -52,7 +52,15 @@ Local admin, if seeded from `.env.example`:
 
 Forgot-password reset links are printed in the API terminal.
 
-After login, open [http://localhost:3000/billing](http://localhost:3000/billing). Choose Pro or Business, then click **Pay** on the mock checkout page. Use **Simulate failure** to test a failed payment.
+After login, open [http://localhost:3000/billing](http://localhost:3000/billing). If Stripe keys are not set, choose Pro or Business, then click **Pay** on the mock checkout page. Use **Simulate failure** to test a failed payment.
+
+For Stripe test mode, add `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, and `STRIPE_WEBHOOK_SECRET` to `apps/api/.env`. Then forward webhooks:
+
+```bash
+stripe listen --forward-to localhost:4000/billing/webhook
+```
+
+Copy the CLI `whsec_...` value into `STRIPE_WEBHOOK_SECRET` and restart the API. Pay with `4242 4242 4242 4242`, any future expiry, and any CVC.
 
 Open [http://localhost:3000/dashboard](http://localhost:3000/dashboard) and add a real public URL. FlowPilot checks the format, resolves DNS, and makes a test request before saving. Made-up domains are rejected. Two live sites used during development:
 

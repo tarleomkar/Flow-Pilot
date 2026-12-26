@@ -21,6 +21,8 @@ export type BillingEvent = {
   readonly userId: string;
   readonly plan?: PlanId;
   readonly checkoutId?: string;
+  readonly stripeCustomerId?: string;
+  readonly stripeSubscriptionId?: string;
 };
 
 /**
@@ -29,13 +31,14 @@ export type BillingEvent = {
 export type CheckoutSessionResult = {
   readonly checkoutId: string;
   readonly plan: PaidPlanId;
+  readonly url?: string;
 };
 
 /**
  * Provider-agnostic billing interface. Mock and real gateways implement this.
  */
 export type BillingProvider = {
-  readonly name: 'mock';
+  readonly name: 'mock' | 'stripe';
   createCheckout: (input: {
     userId: string;
     plan: PaidPlanId;

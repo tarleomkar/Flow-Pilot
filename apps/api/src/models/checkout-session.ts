@@ -28,6 +28,10 @@ const checkoutSessionSchema = new Schema(
       default: 'mock',
       required: true,
     },
+    stripeSessionId: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true },
 );

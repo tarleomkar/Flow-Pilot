@@ -42,7 +42,27 @@ const envSchema = z.object({
     z.string().min(1).optional(),
   ),
   GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  STRIPE_SECRET_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  STRIPE_PUBLISHABLE_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  STRIPE_WEBHOOK_SECRET: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
 });
+
+/**
+ * Returns whether Stripe Checkout and webhooks are fully configured.
+ *
+ * @returns True when the secret key and webhook secret are present.
+ */
+export const isStripeEnabled = (): boolean =>
+  Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 
 export type Env = z.infer<typeof envSchema>;
 

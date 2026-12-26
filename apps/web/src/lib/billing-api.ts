@@ -38,6 +38,16 @@ export type CheckoutView = {
 };
 
 /**
+ * Loads whether checkout uses Stripe or the mock gateway.
+ */
+export const fetchBillingProvider = async (): Promise<'mock' | 'stripe'> => {
+  const data = await apiFetch<{ provider: 'mock' | 'stripe' }>(
+    '/billing/provider',
+  );
+  return data.provider;
+};
+
+/**
  * Loads the public plan catalog.
  */
 export const fetchPlans = async (): Promise<PlanDefinition[]> => {
@@ -61,7 +71,7 @@ export const fetchSubscription = async (): Promise<SubscriptionView> => {
 export const startCheckout = async (
   plan: PlanDefinition['id'],
 ): Promise<
-  | { kind: 'checkout'; checkoutId: string; plan: 'pro' | 'business' }
+  | { kind: 'checkout'; checkoutId: string; plan: 'pro' | 'business'; url?: string }
   | { kind: 'subscription'; subscription: SubscriptionView }
 > => {
   return apiFetch('/billing/checkout', {

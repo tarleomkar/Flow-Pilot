@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { fetchCurrentUser } from '@/lib/auth-api';
 import {
   cancelSubscription,
+  fetchBillingProvider,
   fetchPlans,
   fetchSubscription,
   startCheckout,
@@ -36,9 +37,12 @@ export default function BillingPage() {
   const [pendingPlan, setPendingPlan] = useState<PlanDefinition['id'] | null>(
     null,
   );
+  const [provider, setProvider] = useState<'mock' | 'stripe'>('mock');
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let refreshTimer: number | undefined;
 
     const load = async () => {
       try {
@@ -51,15 +55,35 @@ export default function BillingPage() {
           return;
         }
 
-        const [catalog, currentSubscription] = await Promise.all([
+        const [catalog, currentSubscription, currentProvider] = await Promise.all([
           fetchPlans(),
           fetchSubscription(),
+          fetchBillingProvider(),
         ]);
 
         if (!cancelled) {
           setPlans(catalog);
           setSubscription(currentSubscription);
+          setProvider(currentProvider);
           setIsLoading(false);
+        }
+
+        const checkoutResult = new URLSearchParams(window.location.search).get(
+          'checkout',
+        );
+        if (!cancelled && checkoutResult === 'success') {
+          setCheckoutNotice('Payment received. Updating your plan…');
+          refreshTimer = window.setTimeout(() => {
+            void fetchSubscription().then((next) => {
+              if (!cancelled) {
+                setSubscription(next);
+                setCheckoutNotice('Your plan is updated.');
+              }
+            });
+          }, 1500);
+        }
+        if (!cancelled && checkoutResult === 'cancel') {
+          setCheckoutNotice('Checkout was canceled.');
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -77,6 +101,9 @@ export default function BillingPage() {
 
     return () => {
       cancelled = true;
+      if (refreshTimer !== undefined) {
+        window.clearTimeout(refreshTimer);
+      }
     };
   }, [router]);
 
@@ -87,6 +114,10 @@ export default function BillingPage() {
     try {
       const result = await startCheckout(plan);
       if (result.kind === 'checkout') {
+        if (result.url) {
+          window.location.assign(result.url);
+          return;
+        }
         router.push(`/billing/checkout?id=${result.checkoutId}`);
         return;
       }
@@ -132,13 +163,18 @@ export default function BillingPage() {
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
       <h1 className="text-3xl font-semibold tracking-tight">Billing</h1>
       <p className="mt-2 text-zinc-600">
-        Mock checkout for the assessment. No real payment is taken.
+        {provider === 'stripe'
+          ? 'Stripe test checkout. Use card 4242 4242 4242 4242. No real payment is taken.'
+          : 'Mock checkout for the assessment. No real payment is taken.'}
       </p>
       {subscription ? (
         <p className="mt-4 text-sm text-zinc-700">
           Current plan: <strong>{subscription.plan}</strong> ({subscription.status}
           ). Effective limits: {subscription.effectivePlan}.
         </p>
+      ) : null}
+      {checkoutNotice ? (
+        <p className="mt-4 text-sm text-zinc-700">{checkoutNotice}</p>
       ) : null}
       {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
       {plans.length === 0 ? (

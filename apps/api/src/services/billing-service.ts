@@ -1,5 +1,8 @@
 import { mockBillingProvider } from '../billing/mock-billing-provider.js';
+import { stripeBillingProvider } from '../billing/stripe-billing-provider.js';
+import { getStripe } from '../billing/stripe-client.js';
 import type { BillingEvent } from '../billing/billing-provider.js';
+import { isStripeEnabled } from '../config/env.js';
 import { getEffectivePlanId } from '../billing/plan-limits.js';
 import {
   getPlan,
@@ -38,7 +41,9 @@ export type SubscriptionView = {
   aiSuggestions: boolean;
 };
 
-const billingProvider = mockBillingProvider;
+const billingProvider = isStripeEnabled()
+  ? stripeBillingProvider
+  : mockBillingProvider;
 
 const isPaidPlan = (plan: PlanId): plan is PaidPlanId =>
   plan === 'pro' || plan === 'business';
@@ -128,6 +133,35 @@ export const applyBillingEvent = async (
     );
   }
 
+  if (event.stripeCustomerId || event.stripeSubscriptionId) {
+    const currentUser = await User.findById(event.userId);
+    const previousSubscriptionId = currentUser?.stripeSubscriptionId ?? null;
+
+    await User.updateOne(
+      { _id: event.userId },
+      {
+        ...(event.stripeCustomerId
+          ? { stripeCustomerId: event.stripeCustomerId }
+          : {}),
+        ...(event.type === 'subscription.canceled'
+          ? { stripeSubscriptionId: null }
+          : event.stripeSubscriptionId
+            ? { stripeSubscriptionId: event.stripeSubscriptionId }
+            : {}),
+      },
+    );
+
+    if (
+      isStripeEnabled() &&
+      event.type === 'payment.succeeded' &&
+      previousSubscriptionId &&
+      event.stripeSubscriptionId &&
+      previousSubscriptionId !== event.stripeSubscriptionId
+    ) {
+      await getStripe().subscriptions.cancel(previousSubscriptionId);
+    }
+  }
+
   if (event.checkoutId) {
     await CheckoutSession.updateOne(
       { _id: event.checkoutId },
@@ -171,6 +205,31 @@ export const processBillingWebhook = async (
   signature: string | undefined,
 ): Promise<{ duplicate: boolean }> => {
   const event = billingProvider.parseWebhook(rawBody, signature);
+
+  if (isStripeEnabled() && !event.userId) {
+    const user = event.stripeCustomerId
+      ? await User.findOne({ stripeCustomerId: event.stripeCustomerId })
+      : null;
+    if (!user && event.stripeSubscriptionId) {
+      const subscription = await getStripe().subscriptions.retrieve(
+        event.stripeSubscriptionId,
+      );
+      const metadataUserId = subscription.metadata.userId;
+      if (!metadataUserId) {
+        return { duplicate: false };
+      }
+      return applyBillingEvent({ ...event, userId: metadataUserId });
+    }
+    if (!user) {
+      return { duplicate: false };
+    }
+    return applyBillingEvent({ ...event, userId: user._id.toString() });
+  }
+
+  if (!event.userId) {
+    return { duplicate: false };
+  }
+
   return applyBillingEvent(event);
 };
 
@@ -192,7 +251,7 @@ export const startCheckout = async (
   userId: string,
   input: CheckoutInput,
 ): Promise<
-  | { kind: 'checkout'; checkoutId: string; plan: PaidPlanId }
+  | { kind: 'checkout'; checkoutId: string; plan: PaidPlanId; url?: string }
   | { kind: 'subscription'; subscription: SubscriptionView }
 > => {
   const { planId, status } = await getUserPlanContext(userId);
@@ -202,12 +261,25 @@ export const startCheckout = async (
       throw new AppError('You are already on the Free plan', 400);
     }
 
-    await emitSignedEvent({
-      id: `evt_cancel_${userId}_${Date.now()}`,
-      type: 'subscription.canceled',
-      userId,
-      plan: 'free',
-    });
+    if (isStripeEnabled()) {
+      const user = await User.findById(userId);
+      if (user?.stripeSubscriptionId) {
+        await getStripe().subscriptions.cancel(user.stripeSubscriptionId);
+      }
+      await applyBillingEvent({
+        id: `evt_cancel_${userId}_${Date.now()}`,
+        type: 'subscription.canceled',
+        userId,
+        plan: 'free',
+      });
+    } else {
+      await emitSignedEvent({
+        id: `evt_cancel_${userId}_${Date.now()}`,
+        type: 'subscription.canceled',
+        userId,
+        plan: 'free',
+      });
+    }
 
     return {
       kind: 'subscription',
@@ -232,8 +304,17 @@ export const startCheckout = async (
     kind: 'checkout',
     checkoutId: checkout.checkoutId,
     plan: checkout.plan,
+    url: checkout.url,
   };
 };
+
+/**
+ * Returns the active billing provider name for the web client.
+ *
+ * @returns mock or stripe.
+ */
+export const getBillingProviderName = (): 'mock' | 'stripe' =>
+  billingProvider.name;
 
 /**
  * Loads a pending mock checkout owned by the current user.
@@ -275,6 +356,10 @@ export const completeMockCheckout = async (
   userId: string,
   input: MockCompleteInput,
 ): Promise<SubscriptionView> => {
+  if (isStripeEnabled()) {
+    throw new AppError('Mock checkout is disabled while Stripe is configured', 400);
+  }
+
   const checkout = await CheckoutSession.findById(input.checkoutId);
   if (!checkout || checkout.userId.toString() !== userId) {
     throw new AppError('Checkout session not found', 404);
