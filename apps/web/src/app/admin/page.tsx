@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
 
 /**
@@ -9,6 +10,7 @@ import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
  */
 export default function AdminPage() {
   const router = useRouter();
+  const toast = useToast();
   const [users, setUsers] = useState<PublicUser[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,12 +68,14 @@ export default function AdminPage() {
       setUsers((current) =>
         current.map((user) => (user.id === data.user.id ? data.user : user)),
       );
+      toast.success('Account disabled');
     } catch (disableError) {
-      setError(
+      const message =
         disableError instanceof Error
           ? disableError.message
-          : 'Unable to disable user',
-      );
+          : 'Unable to disable user';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingId(null);
     }
@@ -79,23 +83,26 @@ export default function AdminPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-zinc-500">Loading users…</p>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-zinc-400">Loading users…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Admin</h1>
-      <p className="mt-2 text-zinc-600">List accounts and disable access.</p>
-      {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+      <p className="text-sm font-medium uppercase tracking-[0.18em] text-emerald-300">
+        Operations
+      </p>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight">Admin</h1>
+      <p className="mt-2 text-zinc-400">List accounts and disable access.</p>
+      {error ? <p className="mt-4 text-sm text-red-400">{error}</p> : null}
       {users.length === 0 ? (
-        <p className="mt-8 text-zinc-500">No users yet.</p>
+        <p className="mt-8 text-zinc-400">No users yet.</p>
       ) : (
-        <div className="mt-8 overflow-x-auto rounded-2xl border border-zinc-200 bg-white shadow-sm">
+        <div className="mt-8 overflow-x-auto rounded-3xl border border-white/10 bg-zinc-900 shadow-xl">
           <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 text-zinc-500">
+            <thead className="border-b border-white/10 text-zinc-400">
               <tr>
                 <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium">Role</th>
@@ -105,10 +112,10 @@ export default function AdminPage() {
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user.id} className="border-b border-zinc-100 last:border-0">
+                <tr key={user.id} className="border-b border-white/5 last:border-0">
                   <td className="px-4 py-3">{user.email}</td>
-                  <td className="px-4 py-3">{user.role}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-zinc-300">{user.role}</td>
+                  <td className="px-4 py-3 text-zinc-300">
                     {user.isDisabled ? 'Disabled' : 'Active'}
                   </td>
                   <td className="px-4 py-3">
@@ -118,7 +125,7 @@ export default function AdminPage() {
                       onClick={() => {
                         void handleDisable(user.id);
                       }}
-                      className="rounded-full border border-zinc-300 px-3 py-1 disabled:opacity-50"
+                      className="rounded-full border border-white/20 px-3 py-1 disabled:opacity-50"
                     >
                       {pendingId === user.id ? 'Disabling…' : 'Disable'}
                     </button>

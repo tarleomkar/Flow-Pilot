@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { Suspense } from 'react';
+import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
+import { ToastProvider } from '@/components/toast-provider';
 import './globals.css';
 
 const geistSans = Geist({
@@ -28,11 +30,16 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-950">
-        <Suspense fallback={null}>
-          <SiteHeader />
-        </Suspense>
-        {children}
+      <body className="flex min-h-full flex-col bg-zinc-950 text-white">
+        <ToastProvider>
+          <Suspense fallback={null}>
+            <SiteHeader />
+          </Suspense>
+          {children}
+          <Suspense fallback={null}>
+            <SiteFooter />
+          </Suspense>
+        </ToastProvider>
       </body>
     </html>
   );

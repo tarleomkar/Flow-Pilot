@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { fetchCurrentUser } from '@/lib/auth-api';
 import {
   cancelSubscription,
@@ -28,6 +29,7 @@ const formatSchedule = (minutes: number): string => {
  */
 export default function BillingPage() {
   const router = useRouter();
+  const toast = useToast();
   const [plans, setPlans] = useState<PlanDefinition[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionView | null>(
     null,
@@ -73,6 +75,7 @@ export default function BillingPage() {
         );
         if (!cancelled && checkoutResult === 'success') {
           setCheckoutNotice('Payment received. Updating your plan…');
+          toast.success('Payment received');
           refreshTimer = window.setTimeout(() => {
             void fetchSubscription().then((next) => {
               if (!cancelled) {
@@ -84,6 +87,7 @@ export default function BillingPage() {
         }
         if (!cancelled && checkoutResult === 'cancel') {
           setCheckoutNotice('Checkout was canceled.');
+          toast.error('Checkout was canceled');
         }
       } catch (loadError) {
         if (!cancelled) {
@@ -105,7 +109,7 @@ export default function BillingPage() {
         window.clearTimeout(refreshTimer);
       }
     };
-  }, [router]);
+  }, [router, toast]);
 
   const handleSelectPlan = async (plan: PlanDefinition['id']) => {
     setPendingPlan(plan);
@@ -122,12 +126,14 @@ export default function BillingPage() {
         return;
       }
       setSubscription(result.subscription);
+      toast.success(`Switched to ${result.subscription.plan}`);
     } catch (selectError) {
-      setError(
+      const message =
         selectError instanceof Error
           ? selectError.message
-          : 'Unable to start checkout',
-      );
+          : 'Unable to start checkout';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingPlan(null);
     }
@@ -140,12 +146,14 @@ export default function BillingPage() {
     try {
       const next = await cancelSubscription();
       setSubscription(next);
+      toast.success('Subscription canceled');
     } catch (cancelError) {
-      setError(
+      const message =
         cancelError instanceof Error
           ? cancelError.message
-          : 'Unable to cancel subscription',
-      );
+          : 'Unable to cancel subscription';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingPlan(null);
     }
@@ -153,32 +161,35 @@ export default function BillingPage() {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-zinc-500">Loading plans…</p>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-zinc-400">Loading plans…</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 sm:py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Billing</h1>
-      <p className="mt-2 text-zinc-600">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+      <p className="text-sm font-medium uppercase tracking-[0.18em] text-emerald-300">
+        Plans
+      </p>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight">Billing</h1>
+      <p className="mt-2 text-zinc-400">
         {provider === 'stripe'
           ? 'Stripe test checkout. Use card 4242 4242 4242 4242. No real payment is taken.'
           : 'Mock checkout for the assessment. No real payment is taken.'}
       </p>
       {subscription ? (
-        <p className="mt-4 text-sm text-zinc-700">
-          Current plan: <strong>{subscription.plan}</strong> ({subscription.status}
+        <p className="mt-4 text-sm text-zinc-300">
+          Current plan: <strong className="text-white">{subscription.plan}</strong> ({subscription.status}
           ). Effective limits: {subscription.effectivePlan}.
         </p>
       ) : null}
       {checkoutNotice ? (
-        <p className="mt-4 text-sm text-zinc-700">{checkoutNotice}</p>
+        <p className="mt-4 text-sm text-zinc-300">{checkoutNotice}</p>
       ) : null}
-      {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="mt-4 text-sm text-red-400">{error}</p> : null}
       {plans.length === 0 ? (
-        <p className="mt-8 text-zinc-500">No plans available.</p>
+        <p className="mt-8 text-zinc-400">No plans available.</p>
       ) : (
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {plans.map((plan) => {
@@ -189,14 +200,14 @@ export default function BillingPage() {
             return (
               <section
                 key={plan.id}
-                className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
+                className="rounded-3xl border border-white/10 bg-zinc-900 p-6 shadow-xl"
               >
                 <h2 className="text-xl font-semibold">{plan.name}</h2>
                 <p className="mt-2 text-3xl font-semibold">
                   ${plan.priceMonthlyUsd}
-                  <span className="text-sm font-normal text-zinc-500">/mo</span>
+                  <span className="text-sm font-normal text-zinc-400">/mo</span>
                 </p>
-                <ul className="mt-4 space-y-2 text-sm text-zinc-600">
+                <ul className="mt-4 space-y-2 text-sm text-zinc-400">
                   <li>
                     {plan.websiteLimit === null
                       ? 'Unlimited websites'
@@ -215,7 +226,7 @@ export default function BillingPage() {
                   onClick={() => {
                     void handleSelectPlan(plan.id);
                   }}
-                  className="mt-6 w-full rounded-full bg-zinc-950 px-4 py-2 text-sm text-white hover:bg-zinc-800 disabled:opacity-50"
+                  className="mt-6 w-full rounded-full bg-white px-4 py-2 text-sm text-zinc-950 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-zinc-200 disabled:opacity-50"
                 >
                   {pendingPlan === plan.id
                     ? 'Working…'
@@ -237,7 +248,7 @@ export default function BillingPage() {
           onClick={() => {
             void handleCancel();
           }}
-          className="mt-8 text-sm text-zinc-600 underline disabled:opacity-50"
+          className="mt-8 text-sm text-zinc-400 underline disabled:opacity-50"
         >
           Cancel subscription
         </button>

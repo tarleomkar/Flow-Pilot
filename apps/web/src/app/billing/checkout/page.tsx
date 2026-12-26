@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type FormEvent } from 'react';
+import { useToast } from '@/components/toast-provider';
 import { fetchCurrentUser } from '@/lib/auth-api';
 import {
   completeMockCheckout,
@@ -12,12 +13,16 @@ import {
 const planLabel = (plan: CheckoutView['plan']): string =>
   plan === 'business' ? 'Business' : 'Pro';
 
+const fieldClass =
+  'mt-2 w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-emerald-300 placeholder:text-zinc-500';
+
 /**
  * Fake hosted checkout with display-only card fields.
  */
 const CheckoutContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const toast = useToast();
   const checkoutId = searchParams.get('id');
   const [checkout, setCheckout] = useState<CheckoutView | null>(null);
   const [cardNumber, setCardNumber] = useState('');
@@ -82,13 +87,19 @@ const CheckoutContent = () => {
 
     try {
       await completeMockCheckout(checkoutId, outcome);
+      if (outcome === 'success') {
+        toast.success('Payment successful');
+      } else {
+        toast.error('Payment failed');
+      }
       router.push('/billing');
     } catch (completeError) {
-      setError(
+      const message =
         completeError instanceof Error
           ? completeError.message
-          : 'Unable to complete checkout',
-      );
+          : 'Unable to complete checkout';
+      setError(message);
+      toast.error(message);
     } finally {
       setPendingOutcome(null);
     }
@@ -101,30 +112,33 @@ const CheckoutContent = () => {
 
   if (isLoading) {
     return (
-      <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-16">
-        <p className="text-zinc-500">Loading checkout…</p>
+      <main className="mx-auto w-full max-w-md flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <p className="text-zinc-400">Loading checkout…</p>
       </main>
     );
   }
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-10 sm:px-6 sm:py-12">
-      <h1 className="text-center text-3xl font-semibold tracking-tight">
+      <p className="text-center text-sm font-medium uppercase tracking-[0.18em] text-emerald-300">
+        Checkout
+      </p>
+      <h1 className="mt-3 text-center text-3xl font-semibold tracking-tight">
         FlowPilot
       </h1>
-      {error ? <p className="mt-4 text-center text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="mt-4 text-center text-sm text-red-400">{error}</p> : null}
       {checkout ? (
         <form
           onSubmit={handlePay}
-          className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm"
+          className="mt-8 rounded-3xl border border-white/10 bg-zinc-900 p-6 shadow-xl"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
             Test mode
           </p>
           <p className="mt-3 text-lg font-semibold">
             {planLabel(checkout.plan)} plan - ${checkout.priceMonthlyUsd} / month
           </p>
-          <label className="mt-6 block text-sm font-medium text-zinc-800">
+          <label className="mt-6 block text-sm font-medium text-zinc-300">
             Card number
             <input
               type="text"
@@ -135,10 +149,10 @@ const CheckoutContent = () => {
               onChange={(event) => {
                 setCardNumber(event.target.value);
               }}
-              className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              className={fieldClass}
             />
           </label>
-          <label className="mt-4 block text-sm font-medium text-zinc-800">
+          <label className="mt-4 block text-sm font-medium text-zinc-300">
             Expiry
             <input
               type="text"
@@ -148,10 +162,10 @@ const CheckoutContent = () => {
               onChange={(event) => {
                 setExpiry(event.target.value);
               }}
-              className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              className={fieldClass}
             />
           </label>
-          <label className="mt-4 block text-sm font-medium text-zinc-800">
+          <label className="mt-4 block text-sm font-medium text-zinc-300">
             CVC
             <input
               type="text"
@@ -162,13 +176,13 @@ const CheckoutContent = () => {
               onChange={(event) => {
                 setCvc(event.target.value);
               }}
-              className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+              className={fieldClass}
             />
           </label>
           <button
             type="submit"
             disabled={checkout.status !== 'pending' || pendingOutcome !== null}
-            className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+            className="mt-6 w-full rounded-full bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 hover:bg-zinc-200 disabled:opacity-50"
           >
             {pendingOutcome === 'success' ? 'Paying…' : 'Pay (test)'}
           </button>
@@ -178,11 +192,11 @@ const CheckoutContent = () => {
             onClick={() => {
               router.push('/billing');
             }}
-            className="mt-3 w-full rounded-lg bg-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-800 hover:bg-zinc-300 disabled:opacity-50"
+            className="mt-3 w-full rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/10 disabled:opacity-50"
           >
             Cancel
           </button>
-          <p className="mt-4 text-sm text-zinc-500">
+          <p className="mt-4 text-sm text-zinc-400">
             Stand-in for the gateway&apos;s hosted page.
           </p>
           {checkout.status === 'pending' ? (
@@ -192,14 +206,14 @@ const CheckoutContent = () => {
               onClick={() => {
                 void handleComplete('failed');
               }}
-              className="mt-3 text-sm text-zinc-500 underline disabled:opacity-50"
+              className="mt-3 text-sm text-zinc-400 underline disabled:opacity-50"
             >
               {pendingOutcome === 'failed'
                 ? 'Simulating failure…'
                 : 'Simulate failure'}
             </button>
           ) : (
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-zinc-400">
               This checkout is already {checkout.status}.
             </p>
           )}
@@ -216,8 +230,8 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <main className="mx-auto w-full max-w-md px-4 py-10 sm:px-6 sm:py-16">
-          <p className="text-zinc-500">Loading checkout…</p>
+        <main className="mx-auto w-full max-w-md flex-1 px-4 py-10 sm:px-6 sm:py-16">
+          <p className="text-zinc-400">Loading checkout…</p>
         </main>
       }
     >
