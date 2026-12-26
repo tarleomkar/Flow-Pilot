@@ -1,10 +1,12 @@
 import { isValidObjectId } from 'mongoose';
 import type { AuditReport } from '../audit/types.js';
+import type { AiSuggestion } from '../ai/suggestion-schema.js';
 import { kickAuditWorker } from '../jobs/runner.js';
 import { AuditRun, type AuditRunDocument } from '../models/audit-run.js';
 import { Website, type WebsiteDocument } from '../models/website.js';
 import { AppError } from '../utils/app-error.js';
 import { enqueueManualAudit } from './job-service.js';
+import { readStoredSuggestions } from './suggestion-service.js';
 
 /**
  * Public audit run returned by the API.
@@ -17,6 +19,8 @@ export type AuditRunView = {
   attempts: number;
   failureReason: string | null;
   report: AuditReport | null;
+  suggestions: AiSuggestion[] | null;
+  suggestionError: string | null;
   startedAt: string;
   finishedAt: string | null;
 };
@@ -35,6 +39,8 @@ export const toAuditRunView = (run: AuditRunDocument): AuditRunView => ({
   attempts: run.attempts ?? 0,
   failureReason: run.failureReason ?? null,
   report: (run.report as AuditReport | null) ?? null,
+  suggestions: readStoredSuggestions(run.suggestions),
+  suggestionError: run.suggestionError ?? null,
   startedAt: run.startedAt.toISOString(),
   finishedAt: run.finishedAt ? run.finishedAt.toISOString() : null,
 });

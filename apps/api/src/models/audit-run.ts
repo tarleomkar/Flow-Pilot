@@ -56,6 +56,14 @@ const auditRunSchema = new Schema(
       type: Schema.Types.Mixed,
       default: null,
     },
+    suggestions: {
+      type: Schema.Types.Mixed,
+      default: null,
+    },
+    suggestionError: {
+      type: String,
+      default: null,
+    },
     startedAt: {
       type: Date,
       default: Date.now,

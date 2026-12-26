@@ -1,6 +1,6 @@
 # FlowPilot
 
-Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **mock billing**, **website audits**, **background jobs**, and the **dashboard**.
+Subscription SaaS for scheduled website audits. The current slice includes **Next.js**, **Express**, **MongoDB Atlas**, **auth**, **mock billing**, **website audits**, **background jobs**, **AI suggestions**, and the **dashboard**.
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ copy apps\api\.env.example apps\api\.env
 copy apps\web\.env.example apps\web\.env.local
 ```
 
-Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`. Set `JWT_ACCESS_SECRET` to a random string of at least 32 characters. Optional: `ADMIN_EMAIL` and `ADMIN_PASSWORD` seed an admin account. `BILLING_WEBHOOK_SECRET` signs mock billing webhooks.
+Put your Atlas URI in `apps/api/.env` as `MONGODB_URI`. Set `JWT_ACCESS_SECRET` to a random string of at least 32 characters. Optional: `ADMIN_EMAIL` and `ADMIN_PASSWORD` seed an admin account. `BILLING_WEBHOOK_SECRET` signs mock billing webhooks. For Pro and Business AI suggestions, set `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey). Optional: `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`.
 
 Start both apps (two terminals):
 
@@ -63,7 +63,7 @@ The crawler fetches the homepage plus up to 5 internal pages, respects `robots.t
 
 Audits run in a background worker. Open a website report to set Daily, Hourly, or Every 15 min, matching the plan limit. Free cannot choose Hourly. Each run is stored in history. Transient timeouts retry with backoff.
 
-On [http://localhost:3000/dashboard](http://localhost:3000/dashboard) you can add, edit, pause, and resume websites.
+On [http://localhost:3000/dashboard](http://localhost:3000/dashboard) you can add, edit, pause, and resume websites. After an audit, Pro and Business website reports include Gemini suggestions based on the saved JSON report. Free shows the audit report only.
 
 ## Lint and tests
 

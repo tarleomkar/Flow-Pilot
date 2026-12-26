@@ -15,7 +15,7 @@ export default function Home() {
         </h1>
         <p className="max-w-xl text-zinc-600">
           Create an account, pick a plan, and audit a live public website on a
-          schedule.
+          schedule. Pro and Business also get AI suggestions.
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
