@@ -50,7 +50,7 @@ Local admin, if seeded from `.env.example`:
 - Email: `admin@flowpilot.local`
 - Password: `Admin123!`
 
-Forgot-password reset links are printed in the API terminal.
+Forgot password: open [http://localhost:3000/forgot-password](http://localhost:3000/forgot-password), enter the account email, then click **Continue to reset password**. Local development returns the reset link in the page because email delivery is mocked.
 
 After login, open [http://localhost:3000/billing](http://localhost:3000/billing). If Stripe keys are not set, choose Pro or Business, then click **Pay** on the mock checkout page. Use **Simulate failure** to test a failed payment.
 

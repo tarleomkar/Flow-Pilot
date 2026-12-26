@@ -18,7 +18,7 @@ FlowPilot reuses the existing Atlas cluster and stores data in a separate `flowp
 - The web client calls `/auth/refresh` once when an API request returns 401, then retries that request. Concurrent 401s share one refresh so a rotated token is not reused.
 - Reuse of a revoked refresh token revokes every active refresh token for that user.
 - Logout revokes the current refresh token and clears cookies.
-- Forgot-password emails are mocked with `console.log` in the API process. Reset tokens are hashed, expire in 1 hour, and are single-use.
+- Forgot-password emails are mocked with `console.log` in the API process. In non-production, `/auth/forgot-password` also returns the reset URL so the web app can open `/reset-password` without a mailbox. Reset tokens are hashed, expire in 1 hour, and are single-use.
 - A bootstrap admin is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
 ## Billing

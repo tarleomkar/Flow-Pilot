@@ -199,13 +199,14 @@ export const logout = async (
  * Starts a password reset. Always succeeds from the caller's point of view.
  *
  * @param input - Account email.
+ * @returns Reset URL when the account exists, otherwise null.
  */
 export const forgotPassword = async (
   input: ForgotPasswordInput,
-): Promise<void> => {
+): Promise<string | null> => {
   const user = await User.findOne({ email: input.email });
   if (!user || user.isDisabled) {
-    return;
+    return null;
   }
 
   await PasswordResetToken.updateMany(
@@ -222,6 +223,7 @@ export const forgotPassword = async (
 
   const resetUrl = `${env.CLIENT_ORIGIN}/reset-password?token=${token}`;
   await sendPasswordResetEmail(user.email, resetUrl);
+  return resetUrl;
 };
 
 /**

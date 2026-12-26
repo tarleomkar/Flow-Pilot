@@ -5,13 +5,19 @@ import { FormEvent, useState } from 'react';
 import { useToast } from '@/components/toast-provider';
 import { apiFetch } from '@/lib/auth-api';
 
+type ForgotPasswordResponse = {
+  message: string;
+  resetUrl?: string;
+};
+
 /**
- * Forgot-password page. The API logs the reset link to the console.
+ * Forgot-password page. Local development returns a reset link in the response.
  */
 export default function ForgotPasswordPage() {
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [resetUrl, setResetUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -19,21 +25,26 @@ export default function ForgotPasswordPage() {
     event.preventDefault();
     setError(null);
     setMessage(null);
+    setResetUrl(null);
     setIsSubmitting(true);
 
     try {
-      const data = await apiFetch<{ message: string }>('/auth/forgot-password', {
+      const data = await apiFetch<ForgotPasswordResponse>('/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email }),
       });
-      const nextMessage = `${data.message} Check the API terminal for the mock email.`;
-      setMessage(nextMessage);
-      toast.success('Reset link sent');
+      setResetUrl(data.resetUrl ?? null);
+      setMessage(
+        data.resetUrl
+          ? 'Reset link is ready. Continue to choose a new password.'
+          : data.message,
+      );
+      toast.success(data.resetUrl ? 'Reset link ready' : 'Reset request sent');
     } catch (submitError) {
-      const message =
+      const nextError =
         submitError instanceof Error ? submitError.message : 'Request failed';
-      setError(message);
-      toast.error(message);
+      setError(nextError);
+      toast.error(nextError);
     } finally {
       setIsSubmitting(false);
     }
@@ -44,7 +55,7 @@ export default function ForgotPasswordPage() {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10 sm:px-6 sm:py-16">
         <h1 className="text-3xl font-semibold tracking-tight">Forgot password</h1>
         <p className="mt-2 text-zinc-400">
-          We will print a reset link in the API console.
+          Enter your account email to create a password reset link.
         </p>
         <form
           onSubmit={(event) => void handleSubmit(event)}
@@ -62,6 +73,14 @@ export default function ForgotPasswordPage() {
           </label>
           {error ? <p className="text-sm text-red-400">{error}</p> : null}
           {message ? <p className="text-sm text-zinc-300">{message}</p> : null}
+          {resetUrl ? (
+            <Link
+              href={resetUrl.replace(/^https?:\/\/[^/]+/, '')}
+              className="block w-full rounded-full bg-emerald-300 px-4 py-2.5 text-center text-zinc-950 transition-transform duration-300 hover:-translate-y-0.5 hover:bg-emerald-200"
+            >
+              Continue to reset password
+            </Link>
+          ) : null}
           <button
             type="submit"
             disabled={isSubmitting}

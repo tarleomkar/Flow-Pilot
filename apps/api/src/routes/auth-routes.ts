@@ -14,6 +14,7 @@ import {
   resetPassword,
   signup,
 } from '../services/auth-service.js';
+import { env } from '../config/env.js';
 import type { AuthenticatedRequest } from '../types/auth.js';
 import {
   clearAuthCookies,
@@ -71,9 +72,10 @@ authRouter.post('/logout', async (req, res, next) => {
 authRouter.post('/forgot-password', async (req, res, next) => {
   try {
     const input = forgotPasswordSchema.parse(req.body);
-    await forgotPassword(input);
+    const resetUrl = await forgotPassword(input);
     res.json({
       message: 'If that email exists, a reset link was sent.',
+      ...(env.NODE_ENV !== 'production' && resetUrl ? { resetUrl } : {}),
     });
   } catch (error) {
     next(error);

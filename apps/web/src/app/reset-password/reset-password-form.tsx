@@ -15,12 +15,21 @@ export const ResetPasswordForm = () => {
   const toast = useToast();
   const token = searchParams.get('token') ?? '';
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+
+    if (password !== confirmPassword) {
+      const mismatch = 'Passwords do not match';
+      setError(mismatch);
+      toast.error(mismatch);
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -62,6 +71,17 @@ export const ResetPasswordForm = () => {
           minLength={8}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
+          className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white outline-none transition-colors focus:border-emerald-300"
+        />
+      </label>
+      <label className="block space-y-1 text-sm text-zinc-300">
+        <span>Confirm password</span>
+        <input
+          type="password"
+          required
+          minLength={8}
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
           className="w-full rounded-xl border border-white/10 bg-zinc-950 px-3 py-2 text-white outline-none transition-colors focus:border-emerald-300"
         />
       </label>
