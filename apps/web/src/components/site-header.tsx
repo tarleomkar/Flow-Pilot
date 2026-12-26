@@ -11,8 +11,10 @@ import { apiFetch, fetchCurrentUser, type PublicUser } from '@/lib/auth-api';
 export const SiteHeader = () => {
   const router = useRouter();
   const pathname = usePathname();
+  const isLanding = pathname === '/';
   const [user, setUser] = useState<PublicUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +31,8 @@ export const SiteHeader = () => {
     };
   }, [pathname]);
 
+  const closeMenu = () => setMenuOpen(false);
+
   const handleLogout = async () => {
     await apiFetch('/auth/logout', { method: 'POST' });
     setUser(null);
@@ -36,25 +40,49 @@ export const SiteHeader = () => {
     router.refresh();
   };
 
+  const linkClass = isLanding
+    ? 'text-zinc-300 transition-colors hover:text-white'
+    : 'text-zinc-600 transition-colors hover:text-zinc-950';
+
   return (
-    <header className="border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <Link href="/" className="text-sm font-semibold tracking-[0.2em] uppercase">
+    <header
+      className={`sticky top-0 z-50 border-b backdrop-blur-md ${
+        isLanding
+          ? 'border-white/10 bg-zinc-950/80 text-white'
+          : 'border-zinc-200/80 bg-white/80'
+      }`}
+    >
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <Link
+          href="/"
+          className="text-sm font-semibold uppercase tracking-[0.2em] transition-opacity hover:opacity-70"
+        >
           FlowPilot
         </Link>
-        <nav className="flex flex-wrap items-center gap-3 text-sm">
+        <nav className="hidden items-center gap-5 text-sm md:flex">
+          <Link href="/#features" className={linkClass}>
+            Features
+          </Link>
+          <Link href="/#how-it-works" className={linkClass}>
+            How it works
+          </Link>
+          <Link href="/#faq" className={linkClass}>
+            FAQ
+          </Link>
           {isLoading ? (
-            <span className="text-zinc-400">Checking session…</span>
+            <span className={isLanding ? 'text-zinc-500' : 'text-zinc-400'}>
+              Checking session…
+            </span>
           ) : user ? (
             <>
-              <Link href="/dashboard" className="text-zinc-600 hover:text-zinc-950">
+              <Link href="/dashboard" className={linkClass}>
                 Websites
               </Link>
-              <Link href="/billing" className="text-zinc-600 hover:text-zinc-950">
+              <Link href="/billing" className={linkClass}>
                 Billing
               </Link>
               {user.role === 'admin' ? (
-                <Link href="/admin" className="text-zinc-600 hover:text-zinc-950">
+                <Link href="/admin" className={linkClass}>
                   Admin
                 </Link>
               ) : null}
@@ -63,26 +91,105 @@ export const SiteHeader = () => {
                 onClick={() => {
                   void handleLogout();
                 }}
-                className="rounded-full border border-zinc-300 px-3 py-1.5 hover:bg-zinc-50"
+                className={`rounded-full border px-3 py-1.5 transition-colors ${
+                  isLanding
+                    ? 'border-white/20 hover:bg-white/10'
+                    : 'border-zinc-300 hover:bg-zinc-50'
+                }`}
               >
                 Log out
               </button>
             </>
           ) : (
             <>
-              <Link href="/login" className="text-zinc-600 hover:text-zinc-950">
+              <Link href="/login" className={linkClass}>
                 Log in
               </Link>
               <Link
                 href="/signup"
-                className="rounded-full bg-zinc-950 px-3 py-1.5 text-white hover:bg-zinc-800"
+                className={`rounded-full px-4 py-2 transition-transform duration-300 hover:-translate-y-0.5 ${
+                  isLanding
+                    ? 'bg-white text-zinc-950 hover:bg-zinc-200'
+                    : 'bg-zinc-950 text-white hover:bg-zinc-800'
+                }`}
               >
-                Sign up
+                Get started
               </Link>
             </>
           )}
         </nav>
+        <button
+          type="button"
+          className={`rounded-full border px-3 py-1.5 text-sm md:hidden ${
+            isLanding ? 'border-white/20' : 'border-zinc-300'
+          }`}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          Menu
+        </button>
       </div>
+      {menuOpen ? (
+        <div
+          className={`border-t px-4 py-4 md:hidden ${
+            isLanding ? 'border-white/10 bg-zinc-950' : 'border-zinc-200 bg-white'
+          }`}
+        >
+          <div className="flex flex-col gap-3 text-sm">
+            <Link href="/#features" onClick={closeMenu}>
+              Features
+            </Link>
+            <Link href="/#how-it-works" onClick={closeMenu}>
+              How it works
+            </Link>
+            <Link href="/#faq" onClick={closeMenu}>
+              FAQ
+            </Link>
+            {user ? (
+              <>
+                <Link href="/dashboard" onClick={closeMenu}>
+                  Websites
+                </Link>
+                <Link href="/billing" onClick={closeMenu}>
+                  Billing
+                </Link>
+                {user.role === 'admin' ? (
+                  <Link href="/admin" onClick={closeMenu}>
+                    Admin
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    void handleLogout();
+                  }}
+                  className="text-left"
+                >
+                  Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" onClick={closeMenu}>
+                  Log in
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={closeMenu}
+                  className={`inline-flex h-10 items-center justify-center rounded-full ${
+                    isLanding
+                      ? 'bg-white text-zinc-950'
+                      : 'bg-zinc-950 text-white'
+                  }`}
+                >
+                  Get started
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 };
